@@ -121,9 +121,14 @@ export function SettingsPage() {
     switch (s) {
       case "general":
         return (
-          <Row icon={WindowRegular} label="Start Lagsmith with Windows" description="Adds a per-user startup entry. You can switch it off here.">
-            <Switch label="Start Lagsmith with Windows" checked={settings.startWithWindows} onChange={(v) => update({ startWithWindows: v })} />
-          </Row>
+          <>
+            <Row icon={WindowRegular} label="Start Lagsmith with Windows" description="Adds a per-user startup entry. You can switch it off here.">
+              <Switch label="Start Lagsmith with Windows" checked={settings.startWithWindows} onChange={(v) => update({ startWithWindows: v })} />
+            </Row>
+            <Row icon={WindowRegular} label="Keep Lagsmith in the tray when closed" description="Closing the window frees its memory and leaves the tray icon running. Off: closing quits.">
+              <Switch label="Keep Lagsmith in the tray when closed" checked={settings.closeToTray} onChange={(v) => update({ closeToTray: v })} />
+            </Row>
+          </>
         );
       case "appearance":
         return (

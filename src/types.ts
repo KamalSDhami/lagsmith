@@ -129,6 +129,8 @@ export interface Settings {
   startWithWindows: boolean;
   /** Off by default. No timer: it checks memory use every 30 s but only cleans when use crosses the threshold. */
   autoClean: { enabled: boolean; thresholdPercent: number }; // 60 to 95
+  /** On by default. Closing the window keeps Lagsmith in the tray and frees the window's memory. */
+  closeToTray: boolean;
 }
 
 /** The ids deriveFindings emits. Rust refuses any other. */
@@ -196,7 +198,7 @@ export type ActionCommands = {
   set_settings: { args: { settings: Settings }; result: Settings };
   /** Call after each scan. Returns every stored finding with fixAppliedAt. */
   record_scan: { args: { report: ScanReport }; result: FindingRecord[] };
-  /** Allow-listed links only: support.riotgames.com, learn.microsoft.com, apps.microsoft.com, github.com/KamalSDhami/lagsmith, ms-settings:appsfeatures, ms-windows-store://pdp/?PFN=... */
+  /** Allow-listed links only: support.riotgames.com, learn.microsoft.com, apps.microsoft.com, github.com/KamalSDhami/lagsmith, lagsmith.kamaldhami.in, ms-settings:appsfeatures, ms-windows-store://pdp/?PFN=... */
   open_external: { args: { url: string }; result: null };
   apply_changes: { args: { title: string; changes: ChangeRequest[] }; result: ChangeSet };
   undo_change: { args: { id: string }; result: ChangeSet };

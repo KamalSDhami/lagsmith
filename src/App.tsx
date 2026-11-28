@@ -3,7 +3,8 @@ import { Sidebar, useSidebar } from "./components/Sidebar";
 import { TitleBar } from "./components/TitleBar";
 import { Tour } from "./components/Tour";
 import { SettingsPage } from "./pages/SettingsPage";
-import { loadSettings, watchSystemTheme } from "./lib/settings";
+import { loadSettings, watchSettingsChanged, watchSystemTheme } from "./lib/settings";
+import { inTauri } from "./lib/api";
 import { navDots } from "./lib/navDots";
 import { ReviewProvider } from "./components/Review";
 import { MemoryPage } from "./pages/MemoryPage";
@@ -51,7 +52,25 @@ export default function App() {
 
   useEffect(() => {
     void loadSettings();
-    return watchSystemTheme();
+    const offTheme = watchSystemTheme();
+    const offSettings = watchSettingsChanged();
+    return () => {
+      offTheme();
+      offSettings();
+    };
+  }, []);
+
+  // Tray menu: Settings... and About open the Settings page. A window the tray just created reads __LAGSMITH_BOOT__ instead.
+  useEffect(() => {
+    if (!inTauri) return;
+    const boot = (window as unknown as { __LAGSMITH_BOOT__?: { nav?: string | null } }).__LAGSMITH_BOOT__;
+    if (boot?.nav && boot.nav in PAGE_LAYOUT) go(boot.nav as Page);
+    const off = import("@tauri-apps/api/event").then(({ listen }) =>
+      listen<string>("navigate", (e) => {
+        if (e.payload in PAGE_LAYOUT) go(e.payload as Page);
+      }),
+    );
+    return () => void off.then((f) => f());
   }, []);
 
   useEffect(() => {
