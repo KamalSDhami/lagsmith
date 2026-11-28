@@ -8,21 +8,21 @@ test("sample data banner shows outside Tauri, in the banner and the sidebar", as
   await open(page);
   await expect(page.getByRole("status").filter({ hasText: "Sample data." })).toBeVisible();
   await expect(page.getByRole("status")).toContainText("not this PC");
-  await expect(sidebar(page)).toContainText("Sample data");
+
 });
 
-test("sidebar is 240 wide at 1366 and a 64 px rail below 1200, with hysteresis", async ({ page }) => {
+test("sidebar is 228 wide on the 1366 dashboard and an 88 px rail below 1200, with hysteresis", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await open(page);
-  await expect.poll(() => width(page)).toBe(240);
+  await expect.poll(() => width(page)).toBe(228);
   await page.setViewportSize({ width: 1150, height: 768 });
-  await expect.poll(() => width(page)).toBe(64);
+  await expect.poll(() => width(page)).toBe(88);
   // 1210 is inside the 24 px hysteresis band: stays a rail.
   await page.setViewportSize({ width: 1210, height: 768 });
   await page.waitForTimeout(400);
-  expect(await width(page)).toBe(64);
+  expect(await width(page)).toBe(88);
   await page.setViewportSize({ width: 1230, height: 768 });
-  await expect.poll(() => width(page)).toBe(240);
+  await expect.poll(() => width(page)).toBe(228);
 });
 
 test("rail icons keep their names, show a tooltip on hover and focus, and never expand on hover", async ({ page }) => {
@@ -31,7 +31,7 @@ test("rail icons keep their names, show a tooltip on hover and focus, and never 
   const crash = page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Crash Detective" });
   await crash.hover();
   await expect(page.getByRole("tooltip")).toHaveText("Crash Detective");
-  expect(await width(page)).toBe(64);
+  expect(await width(page)).toBe(88);
   await page.mouse.move(700, 400);
   await expect(page.getByRole("tooltip")).toHaveCount(0);
   await page.getByRole("button", { name: "Settings", exact: true }).focus();
@@ -49,41 +49,43 @@ test("finding dots mark pages with an open finding, in the rail too", async ({ p
 test("Ctrl+B toggles the sidebar and the choice survives a reload", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await open(page);
-  await expect.poll(() => width(page)).toBe(240);
+  await expect.poll(() => width(page)).toBe(228);
   await page.keyboard.press("Control+b");
-  await expect.poll(() => width(page)).toBe(64);
+  await expect.poll(() => width(page)).toBe(88);
   await page.reload();
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
-  await expect.poll(() => width(page)).toBe(64);
+  await expect.poll(() => width(page)).toBe(88);
   await page.keyboard.press("Control+b");
-  await expect.poll(() => width(page)).toBe(240);
+  await expect.poll(() => width(page)).toBe(228);
   // An explicit "expanded" overrides the narrow-window rule.
   await page.setViewportSize({ width: 1100, height: 700 });
   await page.waitForTimeout(300);
-  expect(await width(page)).toBe(240);
+  expect(await width(page)).toBe(228);
 });
 
-test("active nav item shows aria-current and the toggle button reports its state", async ({ page }) => {
+test("active nav item shows aria-current; Automatic keeps the rail on every page but the dashboard (v3)", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await open(page);
   await expect(page.getByRole("button", { name: "Dashboard", exact: true })).toHaveAttribute("aria-current", "page");
-  const toggle = page.getByRole("button", { name: "Collapse sidebar" });
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
-  await toggle.click();
-  await expect(page.getByRole("button", { name: "Expand sidebar" })).toHaveAttribute("aria-expanded", "false");
+  await expect.poll(() => width(page)).toBe(228);
+  await page.getByRole("button", { name: "Hardware", exact: true }).click();
+  await expect.poll(() => width(page)).toBe(88);
+  await expect(page.getByRole("button", { name: "Hardware", exact: true })).toHaveAttribute("aria-current", "page");
 });
 
-test("theme switch applies instantly, persists, and System follows the OS", async ({ page }) => {
+test("theme: dark by default (v3), switch applies instantly, persists, and System follows the OS", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await open(page);
   const theme = () => page.evaluate(() => document.documentElement.getAttribute("data-theme"));
-  expect(await theme()).toBe("light");
+  expect(await theme()).toBe("dark");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+  await page.getByRole("radio", { name: "Light" }).click();
+  expect(await theme()).toBe("light");
   await page.getByRole("radio", { name: "Dark" }).click();
   expect(await theme()).toBe("dark");
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe("rgb(22, 22, 22)");
+  expect(bg).toBe("rgb(15, 17, 20)");
   await page.reload();
   expect(await theme()).toBe("dark"); // applied by theme-init.js before the app loads
   await page.getByRole("button", { name: "Settings", exact: true }).click();
@@ -97,17 +99,17 @@ test("no flash: the theme is set before the app script runs", async ({ page }) =
   await page.addInitScript(() => localStorage.setItem("lagsmith.theme", "dark"));
   await page.goto("/");
   await page.waitForFunction(() => document.documentElement.getAttribute("data-theme") === "dark");
-  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(22, 22, 22)");
+  expect(await page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(15, 17, 20)");
 });
 
 test("settings: sidebar choice, auto-clean switch and threshold stepper", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await open(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
-  await page.getByRole("radio", { name: "Collapsed" }).click();
-  await expect.poll(() => width(page)).toBe(64);
+  await page.getByRole("radio", { name: "Expanded" }).click();
+  await expect.poll(() => width(page)).toBe(228);
   await page.getByRole("radio", { name: "Automatic" }).click();
-  await expect.poll(() => width(page)).toBe(240);
+  await expect.poll(() => width(page)).toBe(88); // Automatic = rail on every page but the dashboard
 
   const sw = page.getByRole("switch", { name: "Auto-clean memory" });
   await expect(sw).toHaveAttribute("aria-checked", "false");

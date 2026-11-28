@@ -25,7 +25,7 @@ export function HeaderArt() {
       src={mountains}
       alt=""
       aria-hidden
-      className="header-art art-blend pointer-events-none absolute -top-5 right-0 h-[210px] w-[64%] object-cover object-[60%_30%] opacity-90 select-none [[data-theme=light]_&]:opacity-25 [[data-theme=light]_&]:mix-blend-multiply"
+      className="header-art art-blend pointer-events-none absolute -top-16 right-0 h-[230px] w-[64%] object-cover object-[60%_30%] opacity-90 select-none [[data-theme=light]_&]:opacity-25 [[data-theme=light]_&]:mix-blend-multiply"
     />
   );
 }
@@ -57,7 +57,7 @@ export function Page({
   return (
     <div className={cn("relative flex flex-col", fit && "h-full min-h-0", rootClassName)}>
       <HeaderArt />
-      <header className="relative flex shrink-0 items-start justify-between gap-6 pt-2">
+      <header className="relative flex shrink-0 items-start justify-between gap-6">
         <PageHeading title={title} subtitle={subtitle} eyebrow={PAGE_EYEBROW[page]} />
         <div className="flex shrink-0 items-center gap-3">
           {from && (
@@ -72,7 +72,7 @@ export function Page({
           {aside}
         </div>
       </header>
-      <div className={cn("relative mt-6 flex flex-col gap-4", fit && "min-h-0 flex-1", className)}>{children}</div>
+      <div className={cn("relative mt-5 flex flex-col gap-4", fit && "min-h-0 flex-1", className)}>{children}</div>
     </div>
   );
 }

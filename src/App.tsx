@@ -1,15 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Sidebar, useSidebar } from "./components/Sidebar";
-import { SampleBanner } from "./components/SampleBanner";
 import { TitleBar } from "./components/TitleBar";
 import { Tour } from "./components/Tour";
 import { SettingsPage } from "./pages/SettingsPage";
 import { loadSettings, watchSystemTheme } from "./lib/settings";
 import { navDots } from "./lib/navDots";
-import { TopBar } from "./components/TopBar";
-import { ScanHero } from "./components/ScanHero";
-import { StatCards } from "./components/StatCards";
-import { TopFindings } from "./components/TopFindings";
 import { ReviewProvider } from "./components/Review";
 import { MemoryPage } from "./pages/MemoryPage";
 import { ScanPage } from "./pages/ScanPage";
@@ -22,17 +17,16 @@ import { CloseGuard } from "./components/CloseGuard";
 import { RepairPage } from "./pages/RepairPage";
 import { HistoryPage } from "./pages/HistoryPage";
 import { DebloatPage } from "./pages/DebloatPage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { PAGE_LAYOUT, type Page } from "./pages/nav";
 import { NavContext, type Go } from "./lib/navContext";
 import { SysContext, useSystemData, value, type Cmd } from "./lib/useSystemData";
-import { greeting, formatAgo, plural } from "./lib/format";
 import { FindingsContext, useFindings } from "./lib/findings";
-import { deriveFindings } from "./lib/derive";
 
 /** Commands a page loads on first visit (the rest load at start). */
 const PAGE_NEEDS: Partial<Record<Page, Cmd[]>> = {
   crash: ["list_crash_dumps"],
-  hardware: ["get_disk_usage"],
+  hardware: ["get_disk_usage", "get_memory"],
   memory: ["get_memory"],
   storage: ["get_caches", "get_disk_usage", "get_history"],
   history: ["get_history"],
@@ -90,14 +84,8 @@ export default function App() {
     go("scan");
   };
   const open = (p: Page, focus?: string) => go(p, focus, "dashboard");
-  const ok = <T,>(l: { status: string; data?: T }) => (l.status === "ok" ? l.data : undefined);
-  const dashFindings = deriveFindings({
-    stability: ok(data.get_stability), storage: ok(data.get_storage), hardware: ok(data.get_hardware), startup: ok(data.get_startup),
-    security: ok(data.get_security), system: ok(data.get_system), anticheat: ok(data.get_anticheat), gpuPreferences: ok(data.get_gpu_preferences),
-  });
-  const dashSubtitle = scan?.finishedAt
-    ? `Last scan ${formatAgo(scan.finishedAt)}, ${plural(dashFindings.length, "finding", "findings")}`
-    : "Not scanned yet. Scan to read this PC in one pass.";
+
+
   const scanning = !!scan && !scan.finishedAt && !scan.cancelled;
 
   return (
@@ -115,7 +103,6 @@ export default function App() {
         </button>
         <div className="flex h-full min-w-[1100px] flex-col">
           <TitleBar />
-          <SampleBanner />
           <div className="flex min-h-0 flex-1">
           <Sidebar
             page={page}
@@ -128,17 +115,9 @@ export default function App() {
             dots={dots}
           />
           <main ref={main} id="main" className="min-w-0 flex-1 overflow-y-auto">
-            <div key={page} className={`animate-page mx-auto flex max-w-[1600px] flex-col px-8 ${layout === "fit" ? "h-full pt-5 pb-5" : "min-h-full pt-5 pb-5"}`}>
+            <div key={page} className={`animate-page mx-auto flex max-w-[1600px] flex-col pr-4 pl-6 ${layout === "fit" ? "h-full pt-3 pb-6" : "min-h-full pt-3 pb-6"}`}>
               {page === "dashboard" && (
-                <div className="flex flex-col gap-4">
-                  <TopBar
-                    title={userName ? `${greeting()}, ${userName}` : greeting()}
-                    subtitle={dashSubtitle}
-                  />
-                  <ScanHero onScan={startScan} scanning={scanning} finishedAt={scan?.finishedAt ?? null} />
-                  <StatCards data={data} retry={load} onOpen={open} />
-                  <div data-tour="findings"><TopFindings data={data} retry={load} onOpen={open} /></div>
-                </div>
+                <DashboardPage userName={userName} onScan={startScan} scanning={scanning} finishedAt={scan?.finishedAt ?? null} onOpen={open} />
               )}
               {page === "scan" && <ScanPage onStart={runScan} onOpen={(p, f) => go(p, f, "scan")} />}
               {page === "crash" && <CrashPage />}

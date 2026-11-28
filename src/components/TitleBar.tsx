@@ -6,6 +6,7 @@ import {
   SubtractRegular,
 } from "@fluentui/react-icons";
 import { LogoMark } from "./Logo";
+import { SampleBanner } from "./SampleBanner";
 import pkg from "../../package.json";
 import { inTauri } from "../lib/api";
 import { cn } from "../lib/cn";
@@ -41,7 +42,9 @@ export function TitleBar() {
         <span className="text-[1.25rem] font-semibold tracking-tight">Lagsmith</span>
         <span className="tnum rounded-full border border-line bg-raised px-2 py-0.5 text-caption font-medium text-muted">v{pkg.version}</span>
       </span>
-      <div data-tauri-drag-region className="h-full flex-1" />
+      <div data-tauri-drag-region className="flex h-full flex-1 items-center justify-center">
+        <SampleBanner />
+      </div>
       {inTauri && (
         <div className="flex h-full">
           <button aria-label="Minimize" className={ctl} onClick={() => void getWin().then((w) => w.minimize())}>

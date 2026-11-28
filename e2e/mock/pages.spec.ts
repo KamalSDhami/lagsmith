@@ -70,10 +70,10 @@ test("crash detective", async ({ page }) => {
 test("hardware", async ({ page }) => {
   await open(page);
   await nav(page, "Hardware");
-  await expect(page.getByText("Intel Core i7-8650U")).toBeVisible();
-  await expect(page.getByText(/4 cores, 8 threads/)).toBeVisible();
-  await expect(page.getByText("N24ET81W")).toBeVisible();
-  await expect(page.getByText("1 of 2 slots, Single channel")).toBeVisible();
+  await expect(page.getByText("Intel Core i7-8650U").first()).toBeVisible();
+  await expect(page.getByText(/4 cores, 8 threads/).first()).toBeVisible();
+  await expect(page.getByText(/N24ET81W/)).toBeVisible();
+  await expect(page.getByText(/1 of 2 slots, Single channel/)).toBeVisible();
   await expect(page.getByText(/Page file 2.4 GB/)).toBeVisible();
   // A PC without a battery gets no battery tile.
   await expect(page.getByRole("heading", { name: "Battery" })).toHaveCount(0);
@@ -85,8 +85,9 @@ test("hardware shows battery figures only when they exist", async ({ page }) => 
   await open(page, "fixture=battery");
   await nav(page, "Hardware");
   await expect(page.getByText("65%", { exact: true })).toBeVisible();
-  await expect(page.getByText("48 of 57 Wh design")).toBeVisible();
-  await expect(page.getByText("Health 84%")).toBeVisible();
+  await expect(page.getByText("57 Wh", { exact: true })).toBeVisible();
+  await expect(page.getByText("48 Wh", { exact: true })).toBeVisible();
+  await expect(page.getByText("84%", { exact: true })).toBeVisible();
 });
 
 test("memory", async ({ page }) => {

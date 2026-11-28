@@ -172,9 +172,10 @@ test("worn battery: finding and amber health on Hardware", async ({ page }) => {
   await expect(row).toContainText("Battery report");
   await row.getByRole("button", { name: "See battery" }).click();
   await expect(page.getByRole("heading", { name: "Hardware", level: 1 })).toBeVisible();
-  const badge = page.getByText("Health 25%");
+  const badge = page.locator('[data-focus-id="battery"]').getByText("25%", { exact: true });
   await expect(badge).toBeVisible();
   await expect(badge).toHaveClass(/text-warning/);
-  await expect(page.getByText("12.09 of 48.84 Wh design")).toBeVisible();
+  await expect(page.getByText("48.84 Wh", { exact: true })).toBeVisible();
+  await expect(page.getByText("12.09 Wh", { exact: true })).toBeVisible();
   await expectFits(page);
 });

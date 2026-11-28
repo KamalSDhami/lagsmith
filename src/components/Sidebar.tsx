@@ -7,7 +7,6 @@ import { NAV, SETTINGS_ITEM, type NavItem, type Page } from "../pages/nav";
 import { cn } from "../lib/cn";
 import { formatAgo } from "../lib/format";
 import { Tooltip } from "./ui/tooltip";
-import { inTauri } from "../lib/api";
 import { useSettings } from "../lib/settings";
 import type { DotSeverity } from "../lib/navDots";
 
@@ -72,7 +71,7 @@ function NavButton({
       aria-description={dot ? "Has an open finding" : undefined}
       className={cn(
         "relative flex items-center rounded-[12px] border text-left text-[0.9375rem] transition-colors",
-        rail ? "size-12 justify-center [@media(max-height:740px)]:size-10" : "h-10 w-full gap-3 px-3",
+        rail ? "size-12 justify-center [@media(max-height:780px)]:size-11 [@media(max-height:720px)]:size-10" : "h-10 w-full gap-3 px-3",
         active ? "border-accent-line bg-accent-soft font-medium text-ink" : "border-transparent text-ink hover:bg-hover",
       )}
     >
@@ -118,9 +117,9 @@ export function Sidebar({ page, onNavigate, scanning, finishedAt, onScan, collap
     >
       <nav aria-label="Main" data-tour="nav" className={cn("min-h-0 flex-1 overflow-y-auto pt-4 pb-3", rail ? "px-5" : "px-3")}>
         {NAV.map((group, gi) => (
-          <div key={gi} className={cn(gi > 0 && (rail ? "mt-1" : "mt-4"))}>
+          <div key={gi} className={cn(gi > 0 && (rail ? "mt-0.5" : "mt-3"))}>
             {group.label && !rail && <div className="px-3 pt-1 pb-1.5 text-caption font-medium tracking-[0.04em] text-muted uppercase">{group.label}</div>}
-            <ul className={rail ? "space-y-1" : "space-y-0.5"}>
+            <ul className={rail ? "space-y-0.5" : "space-y-0.5"}>
               {group.items.map((item) => (
                 <li key={item.id} className={rail ? "flex justify-center" : undefined}>
                   <NavButton item={item} active={item.id === page} rail={rail} dot={dots[item.id]} onClick={() => onNavigate(item.id)} />
@@ -151,31 +150,16 @@ export function Sidebar({ page, onNavigate, scanning, finishedAt, onScan, collap
               onClick={onScan}
               disabled={scanning}
               data-tour="scan"
-              className="flex h-10 w-full items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 text-left text-body font-medium hover:bg-subtle disabled:opacity-60"
+              title={lastScan}
+              className="mb-2 flex h-10 w-full items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 text-left text-body font-medium hover:bg-subtle disabled:opacity-60"
             >
               {scanIcon}
               {scanLabel}
             </button>
-            <p className="mt-2 px-1 pb-2 text-secondary text-muted">{lastScan}</p>
           </>
         )}
         <span data-tour="settings" className={rail ? "flex justify-center" : "block"}><NavButton item={SETTINGS_ITEM} active={page === "settings"} rail={rail} onClick={() => onNavigate("settings")} /></span>
-        {!inTauri &&
-          (rail ? (
-            <Tooltip label="Sample data: this is a preview, not this PC">
-              <span
-                aria-label="Sample data"
-                role="img"
-                className="grid size-7 place-items-center rounded-full bg-warning-soft text-caption font-semibold text-warning"
-              >
-                S
-              </span>
-            </Tooltip>
-          ) : (
-            <span className="mt-1 inline-flex h-6 items-center self-start rounded-full bg-warning-soft px-2.5 text-caption font-medium text-warning">
-              Sample data
-            </span>
-          ))}
+
       </div>
     </aside>
   );
