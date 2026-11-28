@@ -12,7 +12,7 @@ test("storage: review, apply, results; caches can't be undone", async ({ page })
   await open(page);
   await nav(page, "Storage Cleaner");
   await expect(page.getByTestId("potential")).toHaveText("19.6 GB");
-  await page.getByRole("button", { name: "Review 5 items" }).click();
+  await page.getByRole("button", { name: "Review items", exact: true }).click();
 
   const d = sheet(page);
   await expect(d.getByRole("heading", { name: "Review: Storage cleanup" })).toBeVisible();
@@ -71,8 +71,8 @@ test("gaming: optimize proposes only the settings that differ, undo from History
   await open(page);
   await nav(page, "Gaming Mode");
   // Mock: Game Mode is on and Game Bar recording is off, so only the power mode differs.
-  await expect(page.getByText("To change: Power mode.")).toBeVisible();
-  await page.getByRole("button", { name: "Review and apply 1 change" }).click();
+  await expect(page.getByRole("list", { name: "What changes" })).toContainText("Power mode");
+  await page.getByRole("button", { name: "Apply & Optimize" }).click();
 
   const d = sheet(page);
   await expect(d.getByRole("heading", { name: "Review: Gaming optimization" })).toBeVisible();
@@ -148,7 +148,7 @@ test("Cancel changes nothing", async ({ page }) => {
   await expect(sw).toHaveAttribute("aria-checked", "true");
 
   await nav(page, "Gaming Mode");
-  await page.getByRole("button", { name: "Review and apply 1 change" }).click();
+  await page.getByRole("button", { name: "Apply & Optimize" }).click();
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toBeHidden();
   await expect(page.getByRole("combobox", { name: "Power mode" })).toHaveAttribute("data-value", "balanced");
@@ -159,7 +159,7 @@ test("Cancel changes nothing", async ({ page }) => {
 test("a running protected game: refusal message, nothing changes", async ({ page }) => {
   await open(page, "fixture=gameRunning");
   await nav(page, "Storage Cleaner");
-  await page.getByRole("button", { name: "Review 5 items" }).click();
+  await page.getByRole("button", { name: "Review items", exact: true }).click();
   await sheet(page).getByRole("button", { name: "Apply changes" }).click();
   const alert = sheet(page).getByRole("alert");
   await expect(alert).toContainText("Lagsmith didn't apply these changes");
@@ -186,7 +186,7 @@ test("admin: SFC streams progress across navigation, locks other tasks, refreshe
 
   await page.getByRole("button", { name: "Run SFC" }).click();
   const sfcCard = page.getByTestId("admin-card-sfc");
-  await expect(sfcCard.getByRole("progressbar", { name: "2. Check system files (SFC) progress" })).toBeVisible();
+  await expect(sfcCard.getByRole("progressbar", { name: "Check system files (SFC) progress" })).toBeVisible();
   await expect(sfcCard).toContainText("Verification 45% complete", { timeout: 5000 });
   await expect(page.getByRole("button", { name: /Waiting for SFC/ })).toHaveCount(2);
   await expect(page.getByTestId("admin-card-dism-restorehealth").getByRole("button")).toBeDisabled();
@@ -384,7 +384,7 @@ test("debloat: refused while a protected game runs, app stays listed", async ({ 
 test("storage: move a WSL distro to D:, review warns about shutdown, undo moves it back", async ({ page }) => {
   await open(page);
   await nav(page, "Storage Cleaner");
-  await page.getByRole("tab", { name: /^Move/ }).click();
+  await page.getByRole("tab", { name: /^Large files/ }).click();
   await page.getByRole("button", { name: "Move Ubuntu" }).click();
 
   const form = page.getByRole("dialog", { name: "Move WSL distro" });
@@ -413,7 +413,7 @@ test("storage: move a WSL distro to D:, review warns about shutdown, undo moves 
   await expect(confirm).toBeHidden();
   await expect(set).toContainText("Undone");
   await nav(page, "Storage Cleaner");
-  await page.getByRole("tab", { name: /^Move/ }).click();
+  await page.getByRole("tab", { name: /^Large files/ }).click();
   await expect(page.getByTitle("C:\\Users\\Kamal\\AppData\\Local\\wsl\\Ubuntu\\ext4.vhdx").first()).toBeVisible({ timeout: 10_000 });
   await expect(page.getByTitle("D:\\WSL\\Ubuntu\\ext4.vhdx")).toHaveCount(0);
   await expectFits(page);
@@ -422,7 +422,7 @@ test("storage: move a WSL distro to D:, review warns about shutdown, undo moves 
 test("storage: WSL move refuses an unknown drive and a game folder", async ({ page }) => {
   await open(page);
   await nav(page, "Storage Cleaner");
-  await page.getByRole("tab", { name: /^Move/ }).click();
+  await page.getByRole("tab", { name: /^Large files/ }).click();
   for (const [target, why] of [
     ["E:\\WSL\\Ubuntu", "isn't a local fixed drive"],
     ["D:\\Riot Games\\wsl", "never moves WSL into game"],
@@ -443,7 +443,7 @@ test("storage: WSL move refuses an unknown drive and a game folder", async ({ pa
 test("storage: old WSL gets an honest update message", async ({ page }) => {
   await open(page, "fixture=oldwsl");
   await nav(page, "Storage Cleaner");
-  await page.getByRole("tab", { name: /^Move/ }).click();
+  await page.getByRole("tab", { name: /^Large files/ }).click();
   await page.getByRole("button", { name: "Move Ubuntu" }).click();
   await page.getByRole("dialog", { name: "Move WSL distro" }).getByRole("button", { name: "Review move" }).click();
   const d = sheet(page);
@@ -455,7 +455,7 @@ test("storage: old WSL gets an honest update message", async ({ page }) => {
 test("storage: WSL move is refused while a protected game runs", async ({ page }) => {
   await open(page, "fixture=gameRunning");
   await nav(page, "Storage Cleaner");
-  await page.getByRole("tab", { name: /^Move/ }).click();
+  await page.getByRole("tab", { name: /^Large files/ }).click();
   await page.getByRole("button", { name: "Move Ubuntu" }).click();
   await page.getByRole("dialog", { name: "Move WSL distro" }).getByRole("button", { name: "Review move" }).click();
   await sheet(page).getByRole("button", { name: "Apply changes" }).click();
@@ -465,7 +465,7 @@ test("storage: WSL move is refused while a protected game runs", async ({ page }
 test("storage: the move form blocks a drive without enough space", async ({ page }) => {
   await open(page);
   await nav(page, "Storage Cleaner");
-  await page.getByRole("tab", { name: /^Move/ }).click();
+  await page.getByRole("tab", { name: /^Large files/ }).click();
   await page.getByRole("button", { name: "Move Ubuntu" }).click();
   const form = page.getByRole("dialog", { name: "Move WSL distro" });
   await form.getByLabel("Folder").fill("C:\\WSL\\Ubuntu");

@@ -41,18 +41,14 @@ function Greeting({ name }: { name: string | null }) {
     <section className="relative overflow-hidden rounded-[16px]">
       <img src={mountains} alt="" aria-hidden className="header-art art-blend pointer-events-none absolute top-0 right-0 h-full w-[70%] object-cover object-[55%_35%] select-none [[data-theme=light]_&]:opacity-30" />
       <div className="relative py-1">
-        {name ? (
-          <>
-            <p className="text-[1.125rem] text-muted">{g},</p>
-            <h1 tabIndex={-1} className="mt-0.5 text-[2.25rem] leading-10 font-bold tracking-tight">
+        <h1 tabIndex={-1}>
+          <span className="block text-[1.125rem] font-normal text-muted">{name ? `${g},` : g}</span>
+          {name && (
+            <span className="mt-0.5 block text-[2.25rem] leading-10 font-bold tracking-tight">
               {name} <span aria-hidden>👋</span>
-            </h1>
-          </>
-        ) : (
-          <h1 tabIndex={-1} className="text-[2.25rem] leading-10 font-bold tracking-tight">
-            {g}
-          </h1>
-        )}
+            </span>
+          )}
+        </h1>
         <p className="mt-1.5 text-[0.9375rem] text-muted">Let's get your PC running smoother and game-ready.</p>
       </div>
     </section>

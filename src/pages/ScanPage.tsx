@@ -1,21 +1,33 @@
 import { useEffect, useState } from "react";
 import {
   ArrowRightRegular,
-  CheckmarkCircleRegular,
   CheckmarkRegular,
-  DismissCircleRegular,
+  DeveloperBoardRegular,
+  FlashRegular,
+  HardDriveRegular,
+  InfoRegular,
   PlayRegular,
+  PowerRegular,
+  RamRegular,
+  ShieldRegular,
   SpinnerIosRegular,
+  StackRegular,
+  TimerRegular,
+  WarningRegular,
+  XboxControllerRegular,
+  type FluentIcon,
 } from "@fluentui/react-icons";
 import { SCAN_STEPS, useSys, value, type ScanCmdState } from "../lib/useSystemData";
 import { Page } from "../components/Page";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
+import { IconTile } from "../components/ui/viz";
 import { cn } from "../lib/cn";
 import { formatElapsed, formatGB, plural } from "../lib/format";
 import { FINDING_META, blueScreensLast7Days, deriveFindings, systemDrive } from "../lib/derive";
 import { useFindingsStore } from "../lib/findings";
+import laptop from "../assets/art/laptop.webp";
 import type { Page as PageId } from "./nav";
 
 type StepState = "pending" | "running" | "done" | "error";
@@ -26,26 +38,60 @@ function stepState(states: ScanCmdState[]): StepState {
   return states.some((s) => s !== "pending") ? "running" : "pending";
 }
 
-function Ring({ pct }: { pct: number }) {
-  const r = 70;
+/** Icon and one-line description per real scan step (SCAN_STEPS in lib/useSystemData.ts). */
+const STEP_META: Record<string, { icon: FluentIcon; desc: string }> = {
+  "Reading crash history": { icon: WarningRegular, desc: "Check recent system crashes and error logs." },
+  "Checking hardware": { icon: DeveloperBoardRegular, desc: "Read CPU, GPU and device details." },
+  "Measuring storage and caches": { icon: HardDriveRegular, desc: "Read drive space and cache sizes." },
+  "Checking memory": { icon: RamRegular, desc: "Read RAM usage and configuration." },
+  "Checking startup and Store apps": { icon: PowerRegular, desc: "Review startup items and Store apps." },
+};
+
+const FEATURES: { icon: FluentIcon; title: string; text: string }[] = [
+  { icon: ShieldRegular, title: "Safe and read-only", text: "No changes are made to your system." },
+  { icon: FlashRegular, title: "All-in-one scan", text: "Crash, hardware, storage, memory and startup in a single pass." },
+  { icon: TimerRegular, title: "Quick and lightweight", text: "Takes about 20 seconds on average." },
+  { icon: XboxControllerRegular, title: "Game-ready findings", text: "Clear, actionable fixes for smoother gameplay." },
+];
+
+const SIZE = 320;
+const STROKE = 12;
+
+/** Big progress ring with the laptop art inside (v3 scan screen). */
+function BigRing({ pct, caption }: { pct: number; caption: string }) {
+  const r = (SIZE - STROKE) / 2;
   const c = 2 * Math.PI * r;
   return (
-    <div className="relative grid size-[12.5rem] place-items-center" role="progressbar" aria-label="Scan progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-      <svg viewBox="0 0 160 160" className="absolute inset-0 size-full -rotate-90" aria-hidden>
-        <circle cx="80" cy="80" r={r} fill="none" className="stroke-subtle" strokeWidth="12" />
-        <circle
-          cx="80"
-          cy="80"
-          r={r}
-          fill="none"
-          className="stroke-accent-bar transition-[stroke-dashoffset] duration-300"
-          strokeWidth="12"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c * (1 - pct / 100)}
-        />
+    <div
+      className="relative mx-auto shrink-0"
+      style={{ width: SIZE, height: SIZE }}
+      role="progressbar"
+      aria-label="Scan progress"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={pct}
+    >
+      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="absolute inset-0 size-full -rotate-90" aria-hidden>
+        <circle cx={SIZE / 2} cy={SIZE / 2} r={r} fill="none" stroke="var(--color-line)" strokeWidth={STROKE} />
+        {pct > 0 && (
+          <circle
+            cx={SIZE / 2}
+            cy={SIZE / 2}
+            r={r}
+            fill="none"
+            stroke="var(--color-accent)"
+            strokeWidth={STROKE}
+            strokeLinecap="round"
+            strokeDasharray={`${c * (pct / 100)} ${c}`}
+            className="transition-[stroke-dasharray] duration-300"
+          />
+        )}
       </svg>
-      <span className="tnum text-[2.5rem] leading-none font-semibold tracking-tight">{pct}%</span>
+      <img src={laptop} alt="" aria-hidden className="art-blend pointer-events-none absolute bottom-6 left-1/2 w-[230px] max-w-none -translate-x-1/2 select-none" />
+      <div className="absolute inset-x-0 top-[24%] text-center">
+        <p className="tnum text-[3.5rem] leading-none font-bold tracking-tight">{pct}%</p>
+        <p className="tnum mt-2 text-[1.0625rem] text-muted">{caption}</p>
+      </div>
     </div>
   );
 }
@@ -98,43 +144,56 @@ export function ScanPage({ onStart, onOpen }: { onStart: () => void; onOpen: (p:
     <Page
       title={idle ? "Scan PC" : running ? "Scanning your PC" : "Scan complete"}
       subtitle={idle ? "Read crash history, hardware, storage, memory and startup in one pass." : "Reading crash history, hardware, storage, memory and startup data."}
-      rootClassName="mx-auto w-full max-w-[50rem]"
     >
-      <div className="grid grid-cols-[12.5rem_minmax(0,1fr)] items-center gap-8 pt-2">
-        <div className="flex flex-col items-center gap-3">
-          <Ring pct={pct} />
-          <p className="tnum text-secondary text-muted">
-            {stepsDone} of {steps.length} steps, <span data-testid="elapsed">{formatElapsed(elapsed)}</span>
+      <div className="grid grid-cols-[minmax(0,320px)_minmax(0,1fr)] items-center gap-10 pt-1 max-[1180px]:gap-6">
+        <div>
+          <BigRing pct={pct} caption={idle ? "Ready to scan" : done ? "Complete" : "Scanning"} />
+          <p className="tnum mt-2 h-[1.125rem] text-center text-secondary text-muted">
+            {!idle && (
+              <>
+                {stepsDone} of {steps.length} steps, <span data-testid="elapsed">{formatElapsed(elapsed)}</span>
+              </>
+            )}
           </p>
         </div>
-        <Card>
-          <ul className="divide-y divide-line" aria-label="Scan steps">
-            {steps.map((s) => (
-              <li key={s.label} className="flex min-h-14 items-center gap-3 px-4 py-3" data-state={s.state}>
-                {s.state === "done" && <CheckmarkCircleRegular fontSize={20} className="text-success" aria-hidden />}
-                {s.state === "error" && <DismissCircleRegular fontSize={20} className="text-danger" aria-hidden />}
-                {s.state === "running" && <SpinnerIosRegular fontSize={20} className="text-muted motion-safe:animate-spin" aria-hidden />}
-                {s.state === "pending" && <span aria-hidden className="size-5 rounded-full border-2 border-line" />}
-                <span className="flex-1 text-card">{s.label}</span>
-                {s.state === "error" && (
-                  <button
-                    onClick={() => s.cmds.forEach((c) => cmds[c] === "error" && void load(c))}
-                    className="text-body font-medium text-accent underline-offset-2 hover:underline"
-                  >
-                    Try again
-                  </button>
-                )}
-                <span
-                  className={cn(
-                    "flex items-center gap-1 text-body",
-                    s.state === "done" ? "text-success" : s.state === "error" ? "text-danger" : "text-muted",
+        <Card className="p-5">
+          <div className="flex items-center gap-2.5">
+            <StackRegular fontSize={22} className="text-accent" aria-hidden />
+            <h2 className="text-[1.0625rem] font-semibold">Scan steps</h2>
+            <span className="ml-auto text-secondary text-muted">5 steps, about 20 s</span>
+          </div>
+          <ul className="mt-3 flex flex-col gap-1" aria-label="Scan steps">
+            {steps.map((s) => {
+              const meta = STEP_META[s.label];
+              const Icon = meta?.icon ?? StackRegular;
+              return (
+                <li key={s.label} className="flex min-h-[3.5rem] items-center gap-4 rounded-[12px] px-3 py-2 odd:bg-raised/40" data-state={s.state}>
+                  <IconTile icon={Icon} tone={s.state === "error" ? "danger" : s.state === "done" ? "success" : "muted"} size="md" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-card font-medium">{s.label}</span>
+                    <span className="block truncate text-secondary text-muted">{meta?.desc}</span>
+                  </span>
+                  {s.state === "error" && (
+                    <button
+                      onClick={() => s.cmds.forEach((c) => cmds[c] === "error" && void load(c))}
+                      className="text-body font-medium text-accent underline-offset-2 hover:underline"
+                    >
+                      Try again
+                    </button>
                   )}
-                >
-                  {s.state === "done" && <CheckmarkRegular fontSize={16} aria-hidden />}
-                  {{ done: "Done", error: "Couldn't read", running: "Reading…", pending: idle ? "Not run" : "Pending" }[s.state]}
-                </span>
-              </li>
-            ))}
+                  <span
+                    className={cn(
+                      "inline-flex h-8 min-w-[5rem] items-center justify-center gap-1 rounded-full px-3 text-secondary font-medium whitespace-nowrap",
+                      s.state === "done" ? "bg-success-soft text-success" : s.state === "error" ? "bg-danger-soft text-danger" : s.state === "running" ? "bg-accent-soft text-accent" : "bg-subtle text-muted",
+                    )}
+                  >
+                    {s.state === "done" && <CheckmarkRegular fontSize={14} aria-hidden />}
+                    {s.state === "running" && <SpinnerIosRegular fontSize={14} className="motion-safe:animate-spin" aria-hidden />}
+                    {{ done: "Done", error: "Couldn't read", running: "Reading…", pending: idle ? "Not run" : "Pending" }[s.state]}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
         </Card>
       </div>
@@ -142,12 +201,16 @@ export function ScanPage({ onStart, onOpen }: { onStart: () => void; onOpen: (p:
       <div className="flex flex-col gap-3">
         {scan?.cancelled && <p className="text-body text-muted">Scan cancelled. Results that already arrived are kept.</p>}
         {idle && (
-          <div className="flex items-center gap-4">
-            <Button size="lg" onClick={onStart}>
+          <div className="flex items-center gap-5">
+            <Button size="lg" onClick={onStart} className="min-w-[13.5rem]">
               <PlayRegular fontSize={20} aria-hidden />
               Start scan
             </Button>
-            <p className="text-body text-muted">Lagsmith only reads. Nothing on your PC changes during a scan.</p>
+            <span className="h-8 w-px bg-line" aria-hidden />
+            <p className="flex items-center gap-2 text-body text-muted">
+              <InfoRegular fontSize={20} aria-hidden />
+              Lagsmith only reads. Nothing on your PC changes during a scan.
+            </p>
           </div>
         )}
         {running && (
@@ -197,6 +260,20 @@ export function ScanPage({ onStart, onOpen }: { onStart: () => void; onOpen: (p:
           </Card>
         )}
       </div>
+
+      <ul className="grid grid-cols-4 gap-4 max-[1180px]:grid-cols-2" aria-label="About the scan">
+        {FEATURES.map((f) => (
+          <li key={f.title}>
+            <Card className="flex h-full items-center gap-4 p-5">
+              <IconTile icon={f.icon} size="lg" className="size-14" />
+              <div className="min-w-0">
+                <h3 className="text-card font-semibold">{f.title}</h3>
+                <p className="mt-0.5 text-secondary text-muted">{f.text}</p>
+              </div>
+            </Card>
+          </li>
+        ))}
+      </ul>
     </Page>
   );
 }

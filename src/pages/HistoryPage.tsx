@@ -291,7 +291,7 @@ export function HistoryPage() {
       aside={
         <Button variant="outline" onClick={() => go("settings", undefined, "history")}>
           <SettingsRegular fontSize={18} aria-hidden />
-          Settings
+          App settings
         </Button>
       }
     >
