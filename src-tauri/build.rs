@@ -29,6 +29,9 @@ fn main() {
         "get_dump_analysis",
         "clean_memory",
         "open_external",
+        "get_perf",
+        "get_memory_history",
+        "get_app_icons",
     ])))
     .expect("failed to run tauri-build");
 }

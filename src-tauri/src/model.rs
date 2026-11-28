@@ -110,6 +110,7 @@ pub struct Power {
     pub battery_percent: Option<u8>,
     pub battery_design_wh: Option<f32>,
     pub battery_full_wh: Option<f32>,
+    pub cycle_count: Option<u32>, // charge cycles from the battery driver; None when not reported (0)
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -253,6 +254,7 @@ pub struct Memory {
     pub available_bytes: u64,
     pub commit_bytes: u64,
     pub commit_limit_bytes: u64,
+    pub breakdown: Option<MemoryBreakdown>, // PDH Memory counters; None when they can't be read
     pub top_apps: Vec<AppMemory>, // top 8 by private working set (as Task Manager), grouped by exe name; anti-cheat processes skipped
 }
 
@@ -346,3 +348,21 @@ pub struct DumpAnalysis {
     pub unloaded_modules: u32,
     pub error: Option<String>,         // which step failed, if any
 }
+
+/// Where RAM goes. apps = in use minus system; standby and free are the PDH list sizes.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryBreakdown { pub apps_bytes: u64, pub system_bytes: u64, pub standby_bytes: u64, pub free_bytes: u64 }
+
+/// Live load, percent 0..100. gpu is None when the GPU Engine counters are missing.
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct Perf { pub cpu: f32, pub memory: f32, pub disk: f32, pub gpu: Option<f32> }
+
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct MemorySample { pub t: String, pub used_percent: f32 }
+
+#[derive(Serialize, Clone, Debug)]
+#[serde(rename_all = "camelCase")]
+pub struct MemoryHistory { pub samples: Vec<MemorySample> }

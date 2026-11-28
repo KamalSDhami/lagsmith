@@ -28,3 +28,21 @@ fn live_power() {
     println!("battery driver (design, full mWh): {:?}", super::battery::capacity_mwh());
     println!("power: {:#?}", super::system::read().map(|s| s.power));
 }
+
+#[test]
+#[ignore]
+fn live_v3() {
+    println!("perf (first): {:?}", super::perf::read());
+    std::thread::sleep(std::time::Duration::from_millis(1000));
+    println!("perf (second): {:?}", super::perf::read());
+    println!("breakdown via memory: {:?}", super::memory::read().map(|m| m.breakdown));
+    super::perf::start_history();
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    println!("history: {:?}", super::perf::history());
+    let icons = super::icons::read();
+    if let Ok(m) = &icons {
+        for (k, v) in m { println!("icon {k}: {} chars, {}", v.len(), &v[..40.min(v.len())]); }
+    }
+    println!("icon count: {:?}", icons.map(|m| m.len()));
+    println!("cycle count: {:?}", super::battery::cycle_count());
+}

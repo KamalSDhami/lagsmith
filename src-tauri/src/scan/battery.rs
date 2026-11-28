@@ -17,9 +17,21 @@ use windows::core::PCWSTR;
 
 /// (design, full-charge) capacity in mWh, summed over every battery that reports one. None when none do.
 pub fn capacity_mwh() -> (Option<u32>, Option<u32>) {
-    let (mut design, mut full) = (0u32, 0u32);
+    let infos = infos();
+    let design: u32 = infos.iter().map(|i| i.DesignedCapacity).sum();
+    let full: u32 = infos.iter().map(|i| i.FullChargedCapacity).sum();
+    ((design > 0).then_some(design), (full > 0).then_some(full))
+}
+
+/// Charge cycles of the first battery that reports a non-zero count (0 means "not reported").
+pub fn cycle_count() -> Option<u32> {
+    infos().iter().map(|i| i.CycleCount).find(|&c| c > 0)
+}
+
+fn infos() -> Vec<BATTERY_INFORMATION> {
+    let mut out = Vec::new();
     let Ok(set) = (unsafe { SetupDiGetClassDevsW(Some(&GUID_DEVICE_BATTERY), PCWSTR::null(), None, DIGCF_PRESENT | DIGCF_DEVICEINTERFACE) }) else {
-        return (None, None);
+        return out;
     };
     for i in 0.. {
         let mut data = SP_DEVICE_INTERFACE_DATA { cbSize: size_of::<SP_DEVICE_INTERFACE_DATA>() as u32, ..Default::default() };
@@ -27,12 +39,11 @@ pub fn capacity_mwh() -> (Option<u32>, Option<u32>) {
             break;
         }
         if let Some(info) = query(set, &data) {
-            design += info.DesignedCapacity;
-            full += info.FullChargedCapacity;
+            out.push(info);
         }
     }
     let _ = unsafe { SetupDiDestroyDeviceInfoList(set) };
-    ((design > 0).then_some(design), (full > 0).then_some(full))
+    out
 }
 
 fn query(set: windows::Win32::Devices::DeviceAndDriverInstallation::HDEVINFO, data: &SP_DEVICE_INTERFACE_DATA) -> Option<BATTERY_INFORMATION> {
