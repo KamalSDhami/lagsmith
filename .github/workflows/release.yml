@@ -1,0 +1,39 @@
+# Push a tag like v0.2.0 to build the Windows installer and attach it to a draft GitHub Release.
+# The maintainer reviews the draft and publishes it by hand.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> ${{ github.workspace }}/target
+      - run: npm ci
+      # tauri.conf.json beforeBuildCommand stages the release helper, then builds the UI.
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "Lagsmith ${{ github.ref_name }}"
+          releaseBody: "See CHANGELOG.md. Windows 10/11 x64. The installer asks for admin rights (per-machine install)."
+          releaseDraft: true
+          prerelease: false

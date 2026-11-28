@@ -1,0 +1,82 @@
+# Runs the same safety checks the maintainer runs by hand, on every push and pull request.
+# Public repo: GitHub-hosted runner minutes are free.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ui:
+    name: UI build and mock tests
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck and build
+        run: npm run build
+      - name: Install Playwright Chromium
+        run: npx playwright install chromium
+      - name: Mock end-to-end tests (sample data, no system changes)
+        run: npx playwright test --project=mock --retries=1
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
+  rust:
+    name: Rust tests (backend and admin helper)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      # Overrides src-tauri/.cargo/config.toml, which points at the maintainer's local drive.
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> ${{ github.workspace }}/target
+      - name: Build the admin helper sidecar
+        shell: pwsh
+        run: ./scripts/stage-helper.ps1 -Profile debug
+      - name: Unit tests (live tests that read this PC are #[ignore]d)
+        working-directory: src-tauri
+        run: cargo test --workspace --lib -j 2
+
+  website:
+    name: Website build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: website
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: website/package-lock.json
+      - run: npm ci
+      - run: npx astro build
