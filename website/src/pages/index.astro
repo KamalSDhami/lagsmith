@@ -1,0 +1,134 @@
+---
+import Base from "../layouts/Base.astro";
+const REPO = "https://github.com/KamalSDhami/lagsmith";
+
+// Simple stroke icons (24px grid), drawn here so the page ships no icon font.
+const I = {
+  gamepad: "M6 11h4M8 9v4M15 12h.01M18 10h.01M17.32 5H6.68a4 4 0 0 0-3.98 3.59L2 15a3 3 0 0 0 5.24 2.16L9 15h6l1.76 2.16A3 3 0 0 0 22 15l-.7-6.41A4 4 0 0 0 17.32 5z",
+  shield: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10zM9 12l2 2 4-4",
+  grid: "M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z",
+  history: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
+  bolt: "M13 2 3 14h9l-1 8 10-12h-9l1-8z",
+  code: "m16 18 6-6-6-6M8 6l-6 6 6 6",
+  check: "M20 6 9 17l-5-5",
+  star: "m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z",
+  crash: "M12 9v4M12 17h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z",
+  ram: "M6 19v-3M10 19v-3M14 19v-3M18 19v-3M2 7h20v9H2zM6 11h.01M10 11h.01M14 11h.01M18 11h.01",
+};
+const features = [
+  { icon: I.gamepad, title: "Gaming Mode", text: "Tune Windows for a smoother gaming experience.", featured: true },
+  { icon: I.shield, title: "System Repair", text: "Fix common Windows issues (SFC / DISM)." },
+  { icon: I.grid, title: "Debloat", text: "Remove leftover Microsoft Store apps." },
+  { icon: I.history, title: "History & Undo", text: "Track changes and revert when needed." },
+];
+---
+
+<Base
+  title="Lagsmith"
+  description="Lagsmith is a free, open-source Windows 10 and 11 app that finds why your PC lags or crashes and fixes only what you approve. Gaming Mode, System Repair, Debloat, crash analysis and full undo."
+  image="/img/hero-laptop.webp"
+>
+  <section class="hero" aria-labelledby="hero-title">
+    <img class="hero-bg" src="/img/mountains.webp" alt="" width="2000" height="667" fetchpriority="high" />
+    <div class="wrap hero-grid">
+      <div>
+        <span class="pill">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path fill="#f5a847" d="M0 0h7.5v7.5H0zM8.5 0H16v7.5H8.5zM0 8.5h7.5V16H0zM8.5 8.5H16V16H8.5z" /></svg>
+          Windows Optimization Utility
+        </span>
+        <h1 id="hero-title">A cleaner, smoother Windows for <span class="accent">gaming.</span></h1>
+        <p class="lead">
+          Lagsmith helps you get better performance, fix common issues and keep your PC in a healthy state, without messing with anything you
+          don't control.
+        </p>
+        <div class="cta">
+          <a class="btn btn-light" href={`${REPO}/releases`} rel="noopener">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>
+            Get from GitHub
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1h5" /></svg>
+          </a>
+        </div>
+        <ul class="trust">
+          <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d={I.star} /></svg>Open Source</li>
+          <li><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /></svg>Safe &amp; Reversible</li>
+          <li><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path fill="currentColor" d="M0 0h7.5v7.5H0zM8.5 0H16v7.5H8.5zM0 8.5h7.5V16H0zM8.5 8.5H16V16H8.5z" /></svg>Windows 10/11</li>
+        </ul>
+      </div>
+      <div class="hero-art">
+        <img src="/img/hero-laptop.webp" alt="Lagsmith dashboard on a laptop: scan card, system overview tiles, top findings and live performance" width="1774" height="887" fetchpriority="high" />
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="features" aria-labelledby="features-title">
+    <div class="wrap">
+      <div class="section-head center">
+        <span class="pill eyebrow">Features</span>
+        <h2 id="features-title">Everything you need to keep your PC in shape.</h2>
+        <p>Essential tools to improve performance, fix problems and remove unnecessary clutter.</p>
+      </div>
+      <div class="cards">
+        {
+          features.map((f) => (
+            <article class:list={["card", { featured: f.featured }]}>
+              <svg class="ico" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={f.icon} /></svg>
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="why-title">
+    <div class="wrap why">
+      <img src="/img/desktop-cut.webp" alt="Gaming desktop with monitor, headphones and controller" width="1672" height="941" loading="lazy" />
+      <div>
+        <span class="pill eyebrow">Why Lagsmith</span>
+        <h2 id="why-title">Performance without <span class="accent">the bloat.</span></h2>
+        <ul class="checks">
+          {
+            ["Lightweight and fast", "Safe and reversible changes", "Focused on real performance", "Open source and transparent"].map((t) => (
+              <li>
+                <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d={I.check} /></svg>
+                {t}
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Benefits">
+    <div class="wrap strip">
+      <div>
+        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d={I.bolt} /></svg>
+        <p><strong>Faster &amp; Smoother</strong><span>A more responsive Windows.</span></p>
+      </div>
+      <div>
+        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d={I.shield} /></svg>
+        <p><strong>Safer Changes</strong><span>Review and undo anytime.</span></p>
+      </div>
+      <div>
+        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d={I.code} /></svg>
+        <p><strong>Open Source</strong><span>Transparent and community driven.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="get-title" style="padding-top: 24px">
+    <div class="wrap cta-card">
+      <img class="art" src="/img/mountains.webp" alt="" width="2000" height="667" loading="lazy" />
+      <div>
+        <h2 id="get-title">Get Lagsmith today</h2>
+        <p>Download the latest release from GitHub and take control of your Windows experience.</p>
+      </div>
+      <a class="btn btn-light" href={`${REPO}/releases`} rel="noopener">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" /></svg>
+        Get from GitHub
+      </a>
+    </div>
+  </section>
+</Base>

@@ -31,37 +31,40 @@ pub fn read() -> Result<Memory, String> {
         available_bytes: ms.ullAvailPhys,
         commit_bytes: pi.CommitTotal as u64 * page,
         commit_limit_bytes: pi.CommitLimit as u64 * page,
-        top_apps: top_apps()?,
+        breakdown: super::perf::breakdown(ms.ullTotalPhys, ms.ullAvailPhys),
+        top_apps: top_apps_with_paths()?.into_iter().map(|(a, _)| a).collect(),
     })
 }
 
-fn top_apps() -> Result<Vec<AppMemory>, String> {
+/// Top 8 apps with the image path of one of their processes (None when it could not be read).
+pub(crate) fn top_apps_with_paths() -> Result<Vec<(AppMemory, Option<std::path::PathBuf>)>, String> {
     let snap = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }
         .map_err(|e| format!("Couldn't list running processes: {e}"))?;
-    let mut groups: HashMap<String, (u32, u64)> = HashMap::new();
+    let mut groups: HashMap<String, (u32, u64, Option<std::path::PathBuf>)> = HashMap::new();
     let mut entry = PROCESSENTRY32W { dwSize: size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
     let mut more = unsafe { Process32FirstW(snap, &mut entry) }.is_ok();
     while more {
         let name = utf16_to_string(&entry.szExeFile);
         // Never open a handle to a game or anti-cheat process, even query-only (docs/ANTI-CHEAT.md).
-        let bytes = if super::protected::is_protected(&name) { None } else { private_working_set(entry.th32ProcessID) };
-        if let Some(bytes) = bytes {
+        let info = if super::protected::is_protected(&name) { None } else { process_info(entry.th32ProcessID) };
+        if let Some((bytes, path)) = info {
             let g = groups.entry(name).or_default();
             g.0 += 1;
             g.1 += bytes;
+            if g.2.is_none() { g.2 = path; }
         }
         more = unsafe { Process32NextW(snap, &mut entry) }.is_ok();
     }
     let _ = unsafe { CloseHandle(snap) };
 
-    let mut apps: Vec<AppMemory> =
-        groups.into_iter().map(|(name, (processes, bytes))| AppMemory { name, processes, bytes }).collect();
-    apps.sort_by(|a, b| b.bytes.cmp(&a.bytes));
+    let mut apps: Vec<(AppMemory, Option<std::path::PathBuf>)> =
+        groups.into_iter().map(|(name, (processes, bytes, path))| (AppMemory { name, processes, bytes }, path)).collect();
+    apps.sort_by(|a, b| b.0.bytes.cmp(&a.0.bytes));
     apps.truncate(8);
     Ok(apps)
 }
 
-fn private_working_set(pid: u32) -> Option<u64> {
+fn process_info(pid: u32) -> Option<(u64, Option<std::path::PathBuf>)> {
     if pid == 0 {
         return None;
     }
@@ -70,6 +73,15 @@ fn private_working_set(pid: u32) -> Option<u64> {
     let mut pmc = PROCESS_MEMORY_COUNTERS_EX2::default();
     let size = size_of::<PROCESS_MEMORY_COUNTERS_EX2>() as u32;
     let ok = unsafe { K32GetProcessMemoryInfo(h, (&raw mut pmc).cast(), size) }.as_bool();
+    let path = ok.then(|| image_path(h)).flatten();
     let _ = unsafe { CloseHandle(h) };
-    ok.then_some(pmc.PrivateWorkingSetSize as u64)
+    ok.then_some((pmc.PrivateWorkingSetSize as u64, path))
+}
+
+fn image_path(h: windows::Win32::Foundation::HANDLE) -> Option<std::path::PathBuf> {
+    use windows::Win32::System::Threading::{PROCESS_NAME_WIN32, QueryFullProcessImageNameW};
+    let mut buf = [0u16; 1024];
+    let mut len = buf.len() as u32;
+    unsafe { QueryFullProcessImageNameW(h, PROCESS_NAME_WIN32, windows::core::PWSTR(buf.as_mut_ptr()), &mut len) }.ok()?;
+    Some(std::path::PathBuf::from(String::from_utf16_lossy(&buf[..len as usize])))
 }

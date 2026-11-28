@@ -1,0 +1,10 @@
+{
+  "name": "Lagsmith",
+  "short_name": "Lagsmith",
+  "description": "A cleaner, smoother Windows for gaming.",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#0b0c0e",
+  "theme_color": "#0f1114",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

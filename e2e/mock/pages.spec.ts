@@ -53,11 +53,11 @@ test("crash detective", async ({ page }) => {
   await nav(page, "Crash Detective");
   await expect(page.getByText("0xCE")).toBeVisible();
   await expect(page.getByText("0x50")).toBeVisible();
-  await expect(page.getByRole("list", { name: "Legend" })).toContainText(/Blue screen\s*2/);
-  await expect(page.getByRole("list", { name: "Legend" })).toContainText(/Unexpected shutdown\s*3/);
+  await expect(page.getByRole("list", { name: "Legend" })).toContainText(/Blue screen\s*\(2\)/);
+  await expect(page.getByRole("list", { name: "Legend" })).toContainText(/Unexpected shutdown\s*\(3\)/);
   await expect(page.getByText("vgm.exe")).toBeVisible();
   await expect(page.getByText("in flutter_windows.dll")).toBeVisible();
-  await expect(page.getByText("112526-10921-01.dmp")).toBeVisible();
+  await expect(page.getByText("112526-10921-01.dmp").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Analyze dumps" })).toBeEnabled();
   await expect(page.getByText(/coming next build/)).toHaveCount(0);
   // How to fix opens inline on the newest crash, never in a dialog.
@@ -70,10 +70,10 @@ test("crash detective", async ({ page }) => {
 test("hardware", async ({ page }) => {
   await open(page);
   await nav(page, "Hardware");
-  await expect(page.getByText("Intel Core i7-8650U")).toBeVisible();
-  await expect(page.getByText(/4 cores, 8 threads/)).toBeVisible();
-  await expect(page.getByText("N24ET81W")).toBeVisible();
-  await expect(page.getByText("1 of 2 slots, Single channel")).toBeVisible();
+  await expect(page.getByText("Intel Core i7-8650U").first()).toBeVisible();
+  await expect(page.getByText(/4 cores, 8 threads/).first()).toBeVisible();
+  await expect(page.getByText(/N24ET81W/)).toBeVisible();
+  await expect(page.getByText(/1 of 2 slots, Single channel/)).toBeVisible();
   await expect(page.getByText(/Page file 2.4 GB/)).toBeVisible();
   // A PC without a battery gets no battery tile.
   await expect(page.getByRole("heading", { name: "Battery" })).toHaveCount(0);
@@ -85,8 +85,9 @@ test("hardware shows battery figures only when they exist", async ({ page }) => 
   await open(page, "fixture=battery");
   await nav(page, "Hardware");
   await expect(page.getByText("65%", { exact: true })).toBeVisible();
-  await expect(page.getByText("48 of 57 Wh design")).toBeVisible();
-  await expect(page.getByText("Health 84%")).toBeVisible();
+  await expect(page.getByText("57 Wh", { exact: true })).toBeVisible();
+  await expect(page.getByText("48 Wh", { exact: true })).toBeVisible();
+  await expect(page.getByText("84%", { exact: true })).toBeVisible();
 });
 
 test("memory", async ({ page }) => {
@@ -107,9 +108,9 @@ test("storage cleaner", async ({ page }) => {
   await expect(page.getByRole("checkbox", { name: "Select npm cache" })).toBeChecked();
   // The default tab only lists rows that can be cleaned; nothing is "not available yet".
   await expect(page.getByText("Not available yet")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Review 5 items" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Review items", exact: true })).toBeEnabled();
   await expectFits(page);
-  await page.getByRole("tab", { name: /Move/ }).click();
+  await page.getByRole("tab", { name: /Large files/ }).click();
   await expect(page.getByText("Ubuntu").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Move Ubuntu" })).toBeVisible();
   await expect(page.getByRole("checkbox")).toHaveCount(0);
@@ -126,7 +127,7 @@ test("storage: clicking a row toggles it (the whole row is the target)", async (
   const box = page.getByRole("checkbox", { name: "Select npm cache" });
   await page.getByText("npm cache", { exact: true }).click();
   await expect(box).not.toBeChecked();
-  await expect(page.getByRole("button", { name: "Review 4 items" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Pending changes" })).toContainText("4 items selected");
 });
 
 test("startup manager", async ({ page }) => {

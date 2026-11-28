@@ -1,0 +1,73 @@
+---
+import "../styles/global.css";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  /** Extra JSON-LD objects for this page (FAQ, HowTo, Article...). */
+  jsonLd?: object[];
+  image?: string;
+}
+const { title, description, jsonLd = [], image = "/img/og.png" } = Astro.props;
+const site = Astro.site!;
+const canonical = new URL(Astro.url.pathname.replace(/\/$/, "") || "/", site).href;
+const fullTitle = title === "Lagsmith" ? "Lagsmith: a cleaner, smoother Windows for gaming" : `${title} | Lagsmith`;
+const ogImage = new URL(image, site).href;
+const REPO = "https://github.com/KamalSDhami/lagsmith";
+
+// Structured data every page carries: who makes it and what it is (helps search engines and AI answer engines cite it).
+const base = [
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Lagsmith",
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Windows 10, Windows 11",
+    description:
+      "Free, open-source Windows app that finds why a PC lags or crashes (blue screens, driver resets, low memory, full disk, power settings) and fixes only what you approve, with undo.",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+    license: "https://opensource.org/licenses/MIT",
+    url: site.href,
+    downloadUrl: `${REPO}/releases`,
+    codeRepository: REPO,
+  },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0f1114" />
+    <meta name="color-scheme" content="dark" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Lagsmith" />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <link rel="preload" href="/img/mountains.webp" as="image" />
+    {[...base, ...jsonLd].map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

@@ -7,7 +7,6 @@ import { NAV, SETTINGS_ITEM, type NavItem, type Page } from "../pages/nav";
 import { cn } from "../lib/cn";
 import { formatAgo } from "../lib/format";
 import { Tooltip } from "./ui/tooltip";
-import { inTauri } from "../lib/api";
 import { useSettings } from "../lib/settings";
 import type { DotSeverity } from "../lib/navDots";
 
@@ -15,7 +14,8 @@ const RAIL_BELOW = 1200;
 const EXPAND_AT = 1224; // 24 px hysteresis so dragging the window edge does not flap
 
 /** Effective collapsed state: manual choice wins, otherwise the window width decides (spec 3.1). Also binds Ctrl+B. */
-export function useSidebar() {
+/** Automatic = expanded on the Dashboard of a wide window, rail everywhere else (v3 mockups). */
+export function useSidebar(page: Page = "dashboard") {
   const { sidebar, setSidebar } = useSettings();
   const [narrow, setNarrow] = useState(() => window.innerWidth < RAIL_BELOW);
   useEffect(() => {
@@ -23,7 +23,7 @@ export function useSidebar() {
     window.addEventListener("resize", on);
     return () => window.removeEventListener("resize", on);
   }, []);
-  const collapsed = sidebar === "collapsed" || (sidebar === "auto" && narrow);
+  const collapsed = sidebar === "collapsed" || (sidebar === "auto" && (narrow || page !== "dashboard"));
   const toggle = useCallback(() => setSidebar(collapsed ? "expanded" : "collapsed"), [collapsed, setSidebar]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -70,14 +70,13 @@ function NavButton({
       aria-label={item.label}
       aria-description={dot ? "Has an open finding" : undefined}
       className={cn(
-        "relative flex h-9 items-center rounded-[10px] text-left text-body transition-colors [@media(max-height:740px)]:h-8 [@media(min-height:860px)]:h-10",
-        rail ? "w-10 justify-center" : "w-full gap-3 px-3",
-        active ? "bg-accent-soft font-medium text-ink dark:bg-subtle" : "text-ink hover:bg-hover",
+        "relative flex items-center rounded-[12px] border text-left text-[0.9375rem] transition-colors",
+        rail ? "size-12 justify-center [@media(max-height:780px)]:size-11 [@media(max-height:720px)]:size-10" : "h-10 w-full gap-3 px-3",
+        active ? "border-accent-line bg-accent-soft font-medium text-ink" : "border-transparent text-ink hover:bg-hover",
       )}
     >
-      {active && <span aria-hidden className="absolute top-1/2 left-0 h-4 w-[3px] -translate-y-1/2 rounded-full bg-accent" />}
       <span className="relative grid shrink-0 place-items-center">
-        <Icon fontSize={20} aria-hidden className={active ? "text-accent" : "text-muted"} />
+        <Icon fontSize={rail ? 24 : 20} aria-hidden className={active ? "text-accent" : "text-muted"} />
         {dot && (
           <span
             aria-hidden
@@ -113,14 +112,14 @@ export function Sidebar({ page, onNavigate, scanning, finishedAt, onScan, collap
       data-collapsed={rail}
       className={cn(
         "flex h-full shrink-0 flex-col overflow-hidden border-r border-line bg-sidebar transition-[width] duration-200 ease-out",
-        rail ? "w-16" : "w-60",
+        rail ? "w-[88px]" : "w-[228px]",
       )}
     >
-      <nav aria-label="Main" data-tour="nav" className={cn("min-h-0 flex-1 overflow-y-auto pt-3 pb-3", rail ? "px-3" : "px-3")}>
+      <nav aria-label="Main" data-tour="nav" className={cn("min-h-0 flex-1 overflow-y-auto pt-4 pb-3", rail ? "px-5" : "px-3")}>
         {NAV.map((group, gi) => (
-          <div key={gi} className={cn(gi > 0 && (rail ? "mt-2 border-t border-line pt-2 [@media(max-height:740px)]:mt-1 [@media(max-height:740px)]:pt-1" : "mt-3 [@media(min-height:860px)]:mt-4"))}>
-            {group.label && !rail && <div className="px-3 pb-1 text-secondary font-medium text-muted">{group.label}</div>}
-            <ul className="space-y-0.5">
+          <div key={gi} className={cn(gi > 0 && (rail ? "mt-0.5" : "mt-3"))}>
+            {group.label && !rail && <div className="px-3 pt-1 pb-1.5 text-caption font-medium tracking-[0.04em] text-muted uppercase">{group.label}</div>}
+            <ul className={rail ? "space-y-0.5" : "space-y-0.5"}>
               {group.items.map((item) => (
                 <li key={item.id} className={rail ? "flex justify-center" : undefined}>
                   <NavButton item={item} active={item.id === page} rail={rail} dot={dots[item.id]} onClick={() => onNavigate(item.id)} />
@@ -151,31 +150,16 @@ export function Sidebar({ page, onNavigate, scanning, finishedAt, onScan, collap
               onClick={onScan}
               disabled={scanning}
               data-tour="scan"
-              className="flex h-10 w-full items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 text-left text-body font-medium hover:bg-subtle disabled:opacity-60"
+              title={lastScan}
+              className="mb-2 flex h-10 w-full items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 text-left text-body font-medium hover:bg-subtle disabled:opacity-60"
             >
               {scanIcon}
               {scanLabel}
             </button>
-            <p className="mt-2 px-1 pb-2 text-secondary text-muted">{lastScan}</p>
           </>
         )}
         <span data-tour="settings" className={rail ? "flex justify-center" : "block"}><NavButton item={SETTINGS_ITEM} active={page === "settings"} rail={rail} onClick={() => onNavigate("settings")} /></span>
-        {!inTauri &&
-          (rail ? (
-            <Tooltip label="Sample data: this is a preview, not this PC">
-              <span
-                aria-label="Sample data"
-                role="img"
-                className="grid size-7 place-items-center rounded-full bg-warning-soft text-caption font-semibold text-warning"
-              >
-                S
-              </span>
-            </Tooltip>
-          ) : (
-            <span className="mt-1 inline-flex h-6 items-center self-start rounded-full bg-warning-soft px-2.5 text-caption font-medium text-warning">
-              Sample data
-            </span>
-          ))}
+
       </div>
     </aside>
   );

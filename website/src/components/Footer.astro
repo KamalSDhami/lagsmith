@@ -1,0 +1,42 @@
+---
+const REPO = "https://github.com/KamalSDhami/lagsmith";
+const year = new Date().getFullYear();
+---
+
+<footer class="site-footer">
+  <div class="wrap footer-grid">
+    <div class="footer-brand">
+      <a href="/" class="brand" aria-label="Lagsmith home">
+        <img src="/img/logo.svg" alt="" width="30" height="30" />
+        <span>Lagsmith</span>
+      </a>
+      <p>A lightweight Windows optimization utility for gamers and power users.</p>
+    </div>
+    <nav aria-label="Product">
+      <h2>Product</h2>
+      <a href="/#features">Features</a>
+      <a href="/docs">Documentation</a>
+      <a href="/faq">FAQ</a>
+    </nav>
+    <nav aria-label="Community">
+      <h2>Community</h2>
+      <a href={REPO} rel="noopener">GitHub</a>
+      <a href={`${REPO}/issues`} rel="noopener">Report an issue</a>
+      <a href={`${REPO}/releases`} rel="noopener">Releases</a>
+    </nav>
+    <nav aria-label="Legal">
+      <h2>Legal</h2>
+      <a href="/privacy">Privacy policy</a>
+      <a href="/license">License</a>
+      <a href="/sitemap-index.xml">Sitemap</a>
+    </nav>
+    <div>
+      <h2>System</h2>
+      <p class="sys">Windows 10 and 11</p>
+      <p class="sys">x64 (64-bit)</p>
+    </div>
+  </div>
+  <div class="wrap footer-base">
+    <span>&copy; {year} Lagsmith. MIT licensed. Not affiliated with Microsoft or Riot Games.</span>
+  </div>
+</footer>

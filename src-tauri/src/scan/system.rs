@@ -131,6 +131,7 @@ fn power() -> Power {
         battery_percent: (has_battery && ps.BatteryLifePercent <= 100).then_some(ps.BatteryLifePercent),
         battery_design_wh: design,
         battery_full_wh: full,
+        cycle_count: super::battery::cycle_count(),
     }
 }
 

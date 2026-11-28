@@ -101,7 +101,7 @@ export function pageLabel(p: Page): string {
  * Page agents flip an entry to "flow" when they convert that page. Dashboard is always "fit".
  */
 export const PAGE_LAYOUT: Record<Page, "fit" | "flow"> = {
-  dashboard: "fit",
+  dashboard: "flow",
   scan: "flow",
   crash: "flow",
   hardware: "flow",
@@ -115,3 +115,17 @@ export const PAGE_LAYOUT: Record<Page, "fit" | "flow"> = {
   settings: "flow",
 };
 
+
+/** Small uppercase label above each page title (v3 mockups). Dashboard and Settings have none. */
+export const PAGE_EYEBROW: Partial<Record<Page, string>> = {
+  scan: "PC scan",
+  crash: "Diagnostics",
+  hardware: "System",
+  memory: "System",
+  storage: "Optimization",
+  startup: "Optimization",
+  gaming: "Optimization",
+  debloat: "Optimization",
+  repair: "Maintenance",
+  history: "Maintenance",
+};

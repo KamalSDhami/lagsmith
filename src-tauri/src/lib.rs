@@ -25,6 +25,13 @@ async fn get_stability() -> Result<Stability, String> { blocking(scan::stability
 async fn get_startup() -> Result<Vec<StartupApp>, String> { blocking(scan::startup::read).await }
 #[tauri::command]
 async fn get_memory() -> Result<Memory, String> { blocking(scan::memory::read).await }
+// v3: live load (cheap, polled every 2 s), memory history (sampled by a background thread), app icons.
+#[tauri::command]
+async fn get_perf() -> Result<Perf, String> { blocking(scan::perf::read).await }
+#[tauri::command]
+async fn get_memory_history() -> Result<MemoryHistory, String> { blocking(scan::perf::history).await }
+#[tauri::command]
+async fn get_app_icons() -> Result<std::collections::HashMap<String, String>, String> { blocking(scan::icons::read).await }
 #[tauri::command]
 async fn get_security() -> Result<Security, String> { blocking(scan::security::read).await }
 #[tauri::command]
@@ -108,10 +115,12 @@ pub fn run() {
             get_memory, get_security, check_driver_updates,
             get_system, get_anticheat, list_crash_dumps, get_disk_usage, get_store_apps, get_gpu_preferences,
             get_history, apply_changes, undo_change, run_admin_task, get_background_repair, close_app,
-            get_settings, set_settings, get_findings_history, record_scan, get_dump_analysis, clean_memory, open_external
+            get_settings, set_settings, get_findings_history, record_scan, get_dump_analysis, clean_memory, open_external,
+            get_perf, get_memory_history, get_app_icons
         ])
         .setup(|_| {
             actions::memclean::start_auto_clean();
+            scan::perf::start_history();
             Ok(())
         })
         .on_window_event(|window, event| {

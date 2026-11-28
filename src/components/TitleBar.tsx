@@ -1,14 +1,13 @@
 import { useEffect, useState } from "react";
 import {
   DismissRegular,
-  PanelLeftContractRegular,
-  PanelLeftExpandRegular,
   SquareMultipleRegular,
   SquareRegular,
   SubtractRegular,
 } from "@fluentui/react-icons";
 import { LogoMark } from "./Logo";
-import { Tooltip } from "./ui/tooltip";
+import { SampleBanner } from "./SampleBanner";
+import pkg from "../../package.json";
 import { inTauri } from "../lib/api";
 import { cn } from "../lib/cn";
 
@@ -21,7 +20,8 @@ const getWin = () => (win ??= import("@tauri-apps/api/window").then((m) => m.get
  * maximizes (data-tauri-drag-region). Close goes through window.close(), so Rust's CloseRequested guard still asks
  * before closing during an admin task. In the browser preview the window buttons are hidden.
  */
-export function TitleBar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
+/** Sidebar collapse is automatic per page and window width; Ctrl+B and Settings override it (no button, as in the mockups). */
+export function TitleBar() {
   const [max, setMax] = useState(false);
   useEffect(() => {
     if (!inTauri) return;
@@ -33,30 +33,18 @@ export function TitleBar({ collapsed, onToggle }: { collapsed: boolean; onToggle
     return () => off?.();
   }, []);
 
-  const ToggleIcon = collapsed ? PanelLeftExpandRegular : PanelLeftContractRegular;
-  const toggleLabel = collapsed ? "Expand sidebar" : "Collapse sidebar";
-  const ctl = "grid h-full w-[46px] place-items-center text-muted transition-colors hover:bg-hover hover:text-ink";
+  const ctl = "grid h-full w-[52px] place-items-center text-muted transition-colors hover:bg-hover hover:text-ink";
 
   return (
-    <div data-tauri-drag-region className="flex h-10 shrink-0 items-center border-b border-line bg-sidebar select-none">
-      <div className="flex items-center gap-2 pl-3">
-        <Tooltip label={`${toggleLabel} (Ctrl+B)`}>
-          <button
-            onClick={onToggle}
-            aria-label={toggleLabel}
-            aria-expanded={!collapsed}
-            aria-keyshortcuts="Control+B"
-            className="grid size-8 place-items-center rounded-[8px] text-muted transition-colors hover:bg-hover hover:text-ink"
-          >
-            <ToggleIcon fontSize={18} aria-hidden />
-          </button>
-        </Tooltip>
-        <span data-tauri-drag-region className="pointer-events-none flex items-center gap-2 pl-1">
-          <LogoMark className="size-5" />
-          <span className="text-secondary font-semibold tracking-tight">Lagsmith</span>
-        </span>
+    <div data-tauri-drag-region className="flex h-14 shrink-0 items-center bg-sidebar select-none">
+      <span data-tauri-drag-region className="pointer-events-none flex items-center gap-2.5 pl-5">
+        <LogoMark className="size-7" />
+        <span className="text-[1.25rem] font-semibold tracking-tight">Lagsmith</span>
+        <span className="tnum rounded-full border border-line bg-raised px-2 py-0.5 text-caption font-medium text-muted">v{pkg.version}</span>
+      </span>
+      <div data-tauri-drag-region className="flex h-full flex-1 items-center justify-center">
+        <SampleBanner />
       </div>
-      <div data-tauri-drag-region className="h-full flex-1" />
       {inTauri && (
         <div className="flex h-full">
           <button aria-label="Minimize" className={ctl} onClick={() => void getWin().then((w) => w.minimize())}>

@@ -37,3 +37,4 @@ CONDOM-REPORT.md
 
 # Staged sidecar binaries (built by scripts/stage-helper.ps1)
 src-tauri/binaries/
+docs/v3-compare/

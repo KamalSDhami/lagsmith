@@ -1,0 +1,139 @@
+---
+import Base from "../layouts/Base.astro";
+import "../styles/content.css";
+const REPO = "https://github.com/KamalSDhami/lagsmith";
+const howTo = {
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  name: "Run your first scan in Lagsmith",
+  description: "Install Lagsmith on Windows 10 or 11, run a Quick scan, read the findings and review any fix before it is applied.",
+  step: [
+    { "@type": "HowToStep", name: "Get Lagsmith", text: "Download the app from the GitHub Releases page, or build it from source with npm install and npm run tauri build." },
+    { "@type": "HowToStep", name: "Open Scan PC", text: "Open Lagsmith and choose Scan PC from the sidebar, or press Scan Now on the Dashboard." },
+    { "@type": "HowToStep", name: "Pick Quick or Deep", text: "Choose Quick scan for a fast check of common causes, or Deep scan for a slower, wider check." },
+    { "@type": "HowToStep", name: "Read the findings", text: "Each finding shows where its data came from and what Lagsmith would change." },
+    { "@type": "HowToStep", name: "Tick and review", text: "Tick only the fixes you want, press Review, read the exact changes, then confirm. Every change is logged in History." },
+  ],
+};
+const toc = [
+  ["install", "Install"], ["first-scan", "Run your first scan"], ["features", "Features"], ["admin", "Admin prompts"],
+  ["safety", "Anti-cheat safety"], ["troubleshooting", "Troubleshooting"], ["build", "Build from source"],
+];
+---
+
+<Base
+  title="Documentation"
+  description="Lagsmith docs: install on Windows 10 or 11, run a Quick or Deep scan, what each feature changes and can undo, admin prompts, anti-cheat safety and troubleshooting."
+  jsonLd={[howTo]}
+>
+  <div class="wrap">
+    <article class="prose">
+      <h1>Lagsmith documentation</h1>
+      <p class="lead">Lagsmith finds why a Windows PC lags or crashes and fixes only what you tick. This page covers install, your first scan, what every screen reads and changes, and how to get help.</p>
+      <nav class="toc" aria-label="On this page">
+        <strong>On this page</strong>
+        <ol>{toc.map(([id, label]) => <li><a href={`#${id}`}>{label}</a></li>)}</ol>
+      </nav>
+
+      <h2 id="install">Install</h2>
+      <p>Lagsmith is free and open source (MIT). It runs on Windows 10 and Windows 11, 64-bit (x64).</p>
+      <ol>
+        <li>Open the <a href={`${REPO}/releases`} rel="noopener">Releases page</a> on GitHub and download the latest build.</li>
+        <li>Run it. No account or sign-in is needed.</li>
+        <li>If no build is listed yet, <a href="#build">build it from source</a>.</li>
+      </ol>
+      <p>Lagsmith uses Microsoft Edge WebView2, which is part of Windows 11 and most up-to-date Windows 10 PCs.</p>
+
+      <h2 id="first-scan">Run your first scan</h2>
+      <ol>
+        <li>Open <strong>Scan PC</strong> from the sidebar, or press <strong>Scan Now</strong> on the Dashboard.</li>
+        <li>Choose a scan type (below).</li>
+        <li>Read the findings. Each one says where the data came from.</li>
+        <li>Tick only the fixes you want and press <strong>Review</strong>. You see the exact changes first.</li>
+        <li>Confirm. The change is written to <strong>History &amp; Undo</strong>.</li>
+      </ol>
+      <h3 id="quick-vs-deep">Quick scan vs Deep scan</h3>
+      <table>
+        <thead><tr><th>Scan</th><th>Use it when</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td>Quick</td><td>You want a fast answer</td><td>Checks the common causes of lag and crashes. Takes about 20 seconds on a typical PC.</td></tr>
+          <tr><td>Deep</td><td>Quick found nothing, or the problem keeps coming back</td><td>Looks wider and takes longer, including crash history and what is filling your drive.</td></tr>
+        </tbody>
+      </table>
+      <p>Scanning only reads. It changes nothing until you review and confirm a fix.</p>
+
+      <h2 id="features">Features</h2>
+      <p>Each section says what the screen reads, what it can change, and whether the change can be undone.</p>
+
+      <h3 id="dashboard">Dashboard</h3>
+      <p>Summary of your PC, top findings, live CPU, memory and disk use, and shortcuts to the other screens. Reads only.</p>
+
+      <h3 id="scan">Scan PC</h3>
+      <p>Runs the Quick or Deep scan above. Reads Windows event logs, hardware details, disk usage, startup entries and settings. Changes nothing by itself.</p>
+
+      <h3 id="crash-detective">Crash Detective</h3>
+      <p>Explains blue screens (stop codes in plain English), analyzes crash dump files and names the driver involved, and lists app crashes. Reads event logs and dump files. Changes nothing.</p>
+
+      <h3 id="hardware">Hardware</h3>
+      <p>Shows your CPU, RAM, GPU and other hardware, and runs the Windows Update driver check. Reads only. Driver installs are left to Windows Update.</p>
+
+      <h3 id="memory">Memory</h3>
+      <p>Shows what is using RAM. You can clean memory manually, or turn on optional auto-clean that acts only when memory use passes a threshold you set. There is no timer, and cleaning is paused while a game is running. Nothing is deleted, so there is nothing to undo. Windows may load the data back as you use your apps, so free memory can fill up again.</p>
+
+      <h3 id="storage">Storage Cleaner</h3>
+      <p>Finds safe caches, shows what fills drive C:, and can move a WSL distribution to another drive. It never lists browser data or game files. Every cleanup goes through a Review step first. Deleted cache files are not restored, but the apps that own them rebuild their caches. Check the Review step for each item.</p>
+
+      <h3 id="startup">Startup Manager</h3>
+      <p>Lists apps that start with Windows and lets you switch them off or on. Reversible: switch the entry back on. Anti-cheat startup entries are locked and cannot be switched off.</p>
+
+      <h3 id="gaming">Gaming Mode</h3>
+      <p>Controls Windows Game Mode, Game Bar recording, power mode and the per-app GPU preference. These are the same settings the Windows Settings app changes. It also shows VALORANT readiness: Secure Boot, TPM 2.0 and Vanguard status. Lagsmith only reports those and never changes them. Setting changes are logged and can be undone.</p>
+
+      <h3 id="repair">System Repair</h3>
+      <p>Runs SFC and DISM, and can create a restore point. Each asks for admin permission through a Windows UAC prompt. SFC and DISM repair Windows files and are not undone from History. A restore point is how you roll back.</p>
+
+      <h3 id="debloat">Debloat</h3>
+      <p>Removes leftover Microsoft Store apps for the current user. This is not undoable from History. To get an app back, reinstall it from the Microsoft Store.</p>
+
+      <h3 id="history">History &amp; Undo</h3>
+      <p>Every change Lagsmith makes is recorded. Most can be undone from here. Entries that cannot be undone say so before you confirm.</p>
+
+      <h3 id="settings">Settings</h3>
+      <p>App preferences, including the optional memory auto-clean threshold.</p>
+
+      <h2 id="admin">Admin prompts</h2>
+      <p>Lagsmith runs as a normal user. Some actions need administrator rights, such as SFC, DISM, creating a restore point and clearing the standby list. For those, Windows shows its own UAC prompt and you choose Yes or No. Lagsmith does not run as administrator all the time, and it never sees your password.</p>
+
+      <h2 id="safety">Anti-cheat safety</h2>
+      <ul>
+        <li>Lagsmith never opens or changes game or anti-cheat processes, files or services.</li>
+        <li>It installs no drivers.</li>
+        <li>Anti-cheat startup entries are locked.</li>
+        <li>Secure Boot, TPM and similar settings are shown, never changed.</li>
+        <li>All changes are refused while a game session is running. Read-only scans can still run.</li>
+      </ul>
+      <p>The full rules are in the <a href={`${REPO}/blob/main/docs/ANTI-CHEAT.md`} rel="noopener">anti-cheat policy</a> in the repository. Lagsmith is not affiliated with Riot Games or any anti-cheat vendor, and this is not a guarantee from them.</p>
+
+      <h2 id="troubleshooting">Troubleshooting</h2>
+      <h3>The app will not start</h3>
+      <p>Make sure you are on 64-bit Windows 10 or 11 and that Microsoft Edge WebView2 is installed and up to date.</p>
+      <h3>A fix is refused</h3>
+      <p>If a game or an anti-cheat component is running, Lagsmith refuses all changes. Close the game and try again.</p>
+      <h3>An admin prompt appeared</h3>
+      <p>Each admin action asks once. If you choose No, the action is skipped and nothing changes.</p>
+      <h3>Memory fills up again after cleaning</h3>
+      <p>This is normal. Windows uses spare RAM as cache. See the <a href="/faq">FAQ</a>.</p>
+      <h3>Still stuck</h3>
+      <p>Open an issue on <a href={`${REPO}/issues`} rel="noopener">GitHub</a> with your Windows version and what you saw. Do not post personal data.</p>
+
+      <h2 id="build">Build from source</h2>
+      <p>You need Windows 10 or 11, <a href="https://rustup.rs" rel="noopener">Rust</a> (stable), Node.js 20 or newer, WebView2 and the Visual Studio C++ build tools.</p>
+      <pre><code>git clone {REPO}.git
+cd lagsmith
+npm install
+npm run tauri dev     # run in development
+npm run tauri build   # build the app</code></pre>
+      <p><code>npm run dev</code> runs the interface alone in a browser with sample data.</p>
+    </article>
+  </div>
+</Base>

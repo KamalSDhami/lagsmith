@@ -30,6 +30,6 @@ test("welcome tour: shows on first run, steps through, and can be replayed from 
   await expect(page.getByRole("dialog", { name: "Start with a scan" })).toHaveCount(0);
   // The app stays usable while a step shows (no blocking overlay).
   await page.getByRole("button", { name: "Settings" }).first().click();
-  await page.getByRole("button", { name: "Show tour" }).click();
+  await page.getByRole("button", { name: "Replay the app tour" }).click();
   await expect(page.getByRole("dialog", { name: "Everything in one place" })).toBeVisible();
 });

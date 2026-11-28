@@ -46,6 +46,8 @@ export interface Power {
   batteryPercent: number | null;
   batteryDesignWh: number | null;
   batteryFullWh: number | null;
+  /** v3: charge cycles from the battery driver (IOCTL_BATTERY_QUERY_INFORMATION), null when not reported. */
+  cycleCount?: number | null;
 }
 export interface SfcResult { time: string; outcome: "no_problems" | "repaired" | "could_not_repair" | "unknown" }
 export interface SystemState {
@@ -91,7 +93,16 @@ export interface Memory {
   commitBytes: number;
   commitLimitBytes: number;
   topApps: AppMemory[];
+  /** v3: where RAM goes, from PDH Memory counters. Null when the counters can't be read. */
+  breakdown?: MemoryBreakdown | null;
 }
+/** apps = in use minus system; system = pool paged resident + nonpaged + driver/system code; standby = standby lists; free = free and zero lists. */
+export interface MemoryBreakdown { appsBytes: number; systemBytes: number; standbyBytes: number; freeBytes: number }
+
+/** v3 live load, percentages 0..100. gpu is null when the GPU Engine counters are missing. */
+export interface Perf { cpu: number; memory: number; disk: number; gpu: number | null }
+/** Sampled every 30 s by Rust since the app started, oldest first, at most 120 samples. */
+export interface MemoryHistory { samples: { t: string; usedPercent: number }[] }
 
 export interface DriverUpdate { title: string; driverClass: string; date: string | null }
 export interface DriverUpdates { checkedAt: string; updates: DriverUpdate[] }
@@ -167,6 +178,14 @@ export type ExtraCommands = {
   get_findings_history: FindingRecord[];
   /** The last successful "Analyze dumps" run, or null if none yet. Survives restarts. */
   get_dump_analysis: SavedDumpAnalysis | null;
+  /** v3 live load for Dashboard and Hardware. Cheap: poll every 2 s while visible. */
+  get_perf: Perf;
+  get_memory_history: MemoryHistory;
+  /**
+   * v3 icons for apps the backend already listed (startup entries and top memory apps), keyed by lower-case exe name,
+   * PNG data URLs. Never reads game or anti-cheat files (protected.rs); those keys are absent and the UI shows a generic icon.
+   */
+  get_app_icons: Record<string, string>;
 };
 
 // Commands that take arguments (all validated in Rust).

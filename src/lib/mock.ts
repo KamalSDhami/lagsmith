@@ -140,6 +140,7 @@ function base(): Commands {
         { name: "Windows Explorer", processes: 1, bytes: gb(0.2) },
         { name: "Microsoft Defender", processes: 2, bytes: gb(0.2) },
       ],
+      breakdown: { appsBytes: gb(4.6), systemBytes: gb(1.1), standbyBytes: gb(1.0), freeBytes: gb(1.1) },
     },
     get_security: { memoryIntegrity: true },
     check_driver_updates: { checkedAt: new Date().toISOString(), updates: [] },
@@ -292,6 +293,25 @@ const FIXTURES: Record<string, Fixture> = {
   badbattery: (d) => {
     Object.assign(d.get_system.power, { hasBattery: true, batteryDesignWh: 48.84, batteryFullWh: 12.09 });
   },
+  // v3 screenshots: a few past change sets (invented), one reversible, one not.
+  history: (d) => {
+    const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+    d.get_history = [
+      {
+        id: "set-h1",
+        time: at(5),
+        title: "Gaming optimization",
+        items: [
+          { description: "Turn on Game Mode", status: "done", detail: "", undo: { kind: "gameMode", on: false }, freedBytes: 0 },
+          { description: "Set power mode to Balanced", status: "done", detail: "", undo: { kind: "powerMode", mode: "best_efficiency" }, freedBytes: 0 },
+        ],
+        undone: false,
+      },
+      { id: "set-h2", time: at(5.1), title: "Power mode changed", items: [{ description: "Set power mode to Best performance", status: "done", detail: "", undo: { kind: "powerMode", mode: "balanced" }, freedBytes: 0 }], undone: false },
+      { id: "set-h3", time: at(76), title: "Removed Microsoft Clipchamp", items: [{ description: "Remove Clipchamp", status: "done", detail: "", undo: null, freedBytes: 0, reinstallPfn: "Clipchamp.Clipchamp_yxz26nhyzhsrt" }], undone: false },
+      { id: "set-h4", time: at(180), title: "Disabled 2 startup apps", items: [{ description: "Turn off Discord at startup", status: "done", detail: "", undo: { kind: "startupEnabled", id: "hkcu-discord", enabled: true }, freedBytes: 0 }, { description: "Turn off Spotify at startup", status: "done", detail: "", undo: { kind: "startupEnabled", id: "hkcu-spotify", enabled: true }, freedBytes: 0 }], undone: false },
+    ];
+  },
   // Settings Windows didn't report.
   nullsettings: (d) => {
     d.get_system.gameMode = null;
@@ -369,6 +389,14 @@ function extra(): ExtraCommands {
     get_findings_history: fixtures.includes("resolved")
       ? [{ id: "crashes", state: "resolved", firstSeen: timeAgo(12, 9, 0), lastSeen: timeAgo(4, 9, 0), lastEvidence: "2 blue screens in the last 7 days", resolvedAt: timeAgo(3, 9, 0), resolvedEvidence: "No blue screen in the last 7 days", cameBack: false }]
       : [],
+    get_perf: { cpu: 28, memory: 54, disk: 19, gpu: 12 },
+    get_memory_history: {
+      samples: Array.from({ length: 120 }, (_, i) => ({
+        t: new Date(Date.now() - (119 - i) * 30_000).toISOString(),
+        usedPercent: Math.round(76 + 6 * Math.sin(i / 9) + 2 * Math.sin(i / 2.3)),
+      })),
+    },
+    get_app_icons: {},
     get_dump_analysis: fixtures.includes("savedDumps") ? { analyzedAt: timeAgo(1, 20, 0), dumps: Object.values(MOCK_DUMPS).map((x) => structuredClone(x)) } : null,
   };
   return extraState;

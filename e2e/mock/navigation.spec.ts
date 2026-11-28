@@ -69,24 +69,24 @@ test("crash range filters counts, timeline and lists by their own timestamps", a
   await nav(page, "Crash Detective");
   const legend = page.getByRole("list", { name: "Legend" });
   // 30 days: the blue screen from 12 days ago and the app crash from 20 days ago are included.
-  await expect(legend).toContainText(/Blue screen\s*3/);
-  await expect(legend).toContainText(/App crash\s*3/);
+  await expect(legend).toContainText(/Blue screen\s*\(3\)/);
+  await expect(legend).toContainText(/App crash\s*\(3\)/);
   await expect(page.getByText("0x116")).toBeVisible();
   await expect(page.getByText("old_game.exe")).toBeVisible();
 
   await page.getByRole("radio", { name: "Last 7 days" }).click();
-  await expect(legend).toContainText(/Blue screen\s*2/);
-  await expect(legend).toContainText(/App crash\s*2/);
+  await expect(legend).toContainText(/Blue screen\s*\(2\)/);
+  await expect(legend).toContainText(/App crash\s*\(2\)/);
   await expect(page.getByText("0x116")).toHaveCount(0);
   await expect(page.getByText("old_game.exe")).toHaveCount(0);
   await expect(page.getByText("0xCE")).toBeVisible();
   await expect(page.getByRole("img", { name: /days with events in the last 7 days/ })).toBeVisible();
   // Driver resets have no per-day dates, so they stay a 30-day count.
-  await expect(legend).toContainText("30 days, no dates");
+  await expect(page.getByText("(30 days)")).toBeVisible();
   await expectFits(page);
 
   await page.getByRole("radio", { name: "Last 30 days" }).click();
-  await expect(legend).toContainText(/Blue screen\s*3/);
+  await expect(legend).toContainText(/Blue screen\s*\(3\)/);
 });
 
 test("7 days is the dashboard window: the dashboard and the 7-day range agree", async ({ page }) => {
@@ -94,7 +94,7 @@ test("7 days is the dashboard window: the dashboard and the 7-day range agree", 
   await expect(page.getByText("2 blue screens").first()).toBeVisible();
   await page.getByRole("button", { name: /Stability: open Crash Detective/ }).click();
   await page.getByRole("radio", { name: "Last 7 days" }).click();
-  await expect(page.getByRole("list", { name: "Legend" })).toContainText(/Blue screen\s*2/);
+  await expect(page.getByRole("list", { name: "Legend" })).toContainText(/Blue screen\s*\(2\)/);
 });
 
 test("startup anti-cheat rows stay locked and the machine-wide wording is honest", async ({ page }) => {

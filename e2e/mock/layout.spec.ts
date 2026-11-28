@@ -81,6 +81,7 @@ test("memory: auto-clean switch and level mirror Settings", async ({ page }) => 
   await page.getByRole("button", { name: "Raise threshold by 5 percent" }).click();
   await expect(page.getByTestId("auto-status")).toContainText("Cleans above 90%");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: /^Memory auto-clean/ }).click();
   await expect(page.getByRole("switch", { name: "Auto-clean memory" })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("status", { name: "Threshold" })).toHaveText("90%");
 });
@@ -165,10 +166,13 @@ test("a scan records findings: Scan done shows no resolved items on a first scan
 test("settings: the privacy line says what is true", async ({ page }) => {
   await open(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: /^Privacy/ }).click();
   const text = (await page.getByText(/sends no data to its authors/).textContent()) ?? "";
   expect(text).toContain("contacts Microsoft only for the Windows Update driver check");
   expect(text).not.toContain("Nothing is sent anywhere");
-  await page.getByRole("button", { name: "github.com/KamalSDhami/lagsmith" }).click();
+  await page.getByRole("button", { name: "All settings" }).click();
+  await page.getByRole("button", { name: /^About Lagsmith|^Lagsmith/ }).first().click();
+  await page.getByRole("button", { name: "View on GitHub" }).click();
   await expect.poll(() => opened(page)).toContain("https://github.com/KamalSDhami/lagsmith");
 });
 
