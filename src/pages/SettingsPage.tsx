@@ -1,10 +1,12 @@
-import type { ReactNode } from "react";
-import { AddRegular, SubtractRegular } from "@fluentui/react-icons";
+import { useState, type ReactNode } from "react";
+import { OpenRegular } from "@fluentui/react-icons";
 import { Page, SectionTitle } from "../components/Page";
 import { Card } from "../components/ui/card";
 import { Segmented } from "../components/ui/segmented";
+import { ThresholdStepper } from "../components/ui/stepper";
 import { Switch } from "../components/ui/switch";
-import { inTauri } from "../lib/api";
+import { act, errorMessage, inTauri } from "../lib/api";
+import { Button } from "../components/ui/button";
 import { useSettings, type SidebarPref, type ThemePref } from "../lib/settings";
 import pkg from "../../package.json";
 
@@ -41,32 +43,36 @@ const SIDEBARS: { id: SidebarPref; label: string }[] = [
   { id: "collapsed", label: "Collapsed" },
 ];
 
-function Stepper({ value, onChange, disabled }: { value: number; onChange: (v: number) => void; disabled?: boolean }) {
-  const set = (v: number) => onChange(Math.min(95, Math.max(60, v)));
-  const btn =
-    "grid size-8 place-items-center rounded-[8px] border border-line bg-surface hover:bg-subtle disabled:opacity-50 disabled:hover:bg-surface";
+const REPO = "https://github.com/KamalSDhami/lagsmith";
+
+function LinkButton({ url, children, onError }: { url: string; children: ReactNode; onError: (m: string) => void }) {
   return (
-    <div role="group" aria-label="Clean when memory use passes" className="flex items-center gap-2">
-      <button className={btn} disabled={disabled || value <= 60} onClick={() => set(value - 5)} aria-label="Lower threshold by 5 percent">
-        <SubtractRegular fontSize={16} aria-hidden />
-      </button>
-      <output aria-label="Threshold" className="tnum w-12 text-center text-body font-medium">
-        {value}%
-      </output>
-      <button className={btn} disabled={disabled || value >= 95} onClick={() => set(value + 5)} aria-label="Raise threshold by 5 percent">
-        <AddRegular fontSize={16} aria-hidden />
-      </button>
-    </div>
+    <Button variant="outline" size="sm" onClick={() => act("open_external", { url }).catch((e) => onError(errorMessage(e)))}>
+      {children}
+      <OpenRegular fontSize={16} aria-hidden />
+    </Button>
   );
 }
 
 export function SettingsPage() {
-  const { settings, sidebar, update, setSidebar } = useSettings();
+  const { settings, sidebar, update: save, setSidebar } = useSettings();
   const { autoClean } = settings;
+  const [error, setError] = useState<string | null>(null);
+  /** Shows the backend error text as it is (Start with Windows only works from the installed app). */
+  const update: typeof save = async (patch) => {
+    const err = await save(patch);
+    setError(err);
+    return err;
+  };
 
   return (
-    <Page title="Settings" subtitle="Changes apply as soon as you make them.">
-      <div className="flex max-w-[720px] flex-col gap-6">
+    <Page title="Settings" subtitle="Changes apply as soon as you make them." rootClassName="max-w-[720px]">
+      <div className="flex flex-col gap-6">
+        {error && (
+          <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-body text-danger">
+            {error}
+          </p>
+        )}
         <Section title="General">
           <Row label="Start Lagsmith with Windows" description="Adds a per-user startup entry. Switch it off here to remove it.">
             <Switch
@@ -101,7 +107,7 @@ export function SettingsPage() {
             label="Clean when memory use passes"
             description={autoClean.enabled ? "Cleans once when use crosses this level, then waits until it drops 10 points." : "Turn on Auto-clean to set a level."}
           >
-            <Stepper
+            <ThresholdStepper
               value={autoClean.thresholdPercent}
               disabled={!autoClean.enabled}
               onChange={(thresholdPercent) => update({ autoClean: { ...autoClean, thresholdPercent } })}
@@ -117,13 +123,19 @@ export function SettingsPage() {
           <Row label="Version">
             <span className="tnum text-body text-muted">{pkg.version}</span>
           </Row>
-          <Row label="Licences" description="Lagsmith is MIT licensed. Third-party notices are in THIRD-PARTY-NOTICES.md in the project repository." />
+          <Row label="Licences" description="Lagsmith is MIT licensed. Third-party notices are in THIRD-PARTY-NOTICES.md in the project repository.">
+            <LinkButton url={`${REPO}/blob/main/THIRD-PARTY-NOTICES.md`} onError={setError}>
+              Open notices
+            </LinkButton>
+          </Row>
           <Row
             label="Privacy"
-            description="Lagsmith reads Windows event logs, hardware data and folder sizes on this PC. Nothing is sent anywhere."
+            description="Lagsmith sends no data to its authors and has no analytics. It reads Windows logs, hardware data and folder sizes on this PC. It contacts Microsoft only for the Windows Update driver check, and opens a web page only when you click a link."
           />
           <Row label="Project">
-            <code className="text-muted">github.com/KamalSDhami/lagsmith</code>
+            <LinkButton url={REPO} onError={setError}>
+              github.com/KamalSDhami/lagsmith
+            </LinkButton>
           </Row>
           {!inTauri && <Row label="Data" description="Sample data. This is a preview with made-up values, not this PC." />}
         </Section>

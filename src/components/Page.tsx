@@ -28,17 +28,20 @@ export function Page({
   aside,
   children,
   className,
+  rootClassName,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   aside?: ReactNode;
   children: ReactNode;
   className?: string;
+  /** Classes for the whole page frame, e.g. a max width (Scan, Settings). */
+  rootClassName?: string;
 }) {
   const { from, go, layout } = useNav();
   const fit = layout === "fit";
   return (
-    <div className={cn("flex flex-col", fit && "h-full min-h-0")}>
+    <div className={cn("flex flex-col", fit && "h-full min-h-0", rootClassName)}>
       <header className="flex shrink-0 items-start justify-between gap-6">
         <PageHeading title={title} subtitle={subtitle} />
         <div className="flex shrink-0 items-center gap-3">

@@ -1,9 +1,16 @@
 import type { ReactNode } from "react";
-import { Activity, ArrowRight, HardDrive, MemoryStick, Monitor, Power, type LucideIcon } from "lucide-react";
+import {
+  ArrowRightRegular,
+  HardDriveRegular,
+  DesktopRegular,
+  PowerRegular,
+  PulseRegular,
+  RamRegular,
+  type FluentIcon,
+} from "@fluentui/react-icons";
 import type { SystemData, Cmd } from "../lib/useSystemData";
 import { Card } from "./ui/card";
-import { Badge } from "./ui/badge";
-import { Progress } from "./ui/progress";
+import { Badge, type Tone } from "./ui/badge";
 import { Skeleton } from "./ui/skeleton";
 import { cn } from "../lib/cn";
 import { formatGB, formatRam, plural, shortGpuName } from "../lib/format";
@@ -19,249 +26,189 @@ import {
   realGpus,
   systemDrive,
 } from "../lib/derive";
-import { ICON_STROKE, type Page } from "../pages/nav";
+import { useFindingsStore } from "../lib/findings";
+import type { Page } from "../pages/nav";
 
 type Retry = (cmd: Cmd) => void;
 type OpenPage = (page: Page, focus?: string) => void;
 
-function CardHead({
+interface TileState {
+  loading?: boolean;
+  error?: { what: string; retry: () => void };
+}
+
+/** Same rows in every tile (spec E1): head, value, sub line, chip row. The whole tile is the link. */
+function Tile({
   icon: Icon,
   title,
-  tile = "accent",
-  extra,
+  danger,
+  label,
+  onOpen,
+  value,
+  sub,
+  chip,
+  state,
 }: {
-  icon: LucideIcon;
+  icon: FluentIcon;
   title: string;
-  tile?: "accent" | "danger";
-  extra?: ReactNode;
+  danger?: boolean;
+  label: string;
+  onOpen: () => void;
+  value?: ReactNode;
+  sub?: ReactNode;
+  chip?: ReactNode;
+  state?: TileState;
 }) {
   return (
-    <div className="flex items-center gap-2.5">
-      <span
-        className={cn(
-          "grid size-8 shrink-0 place-items-center rounded-lg",
-          tile === "danger" ? "bg-danger-soft text-danger" : "bg-tile text-tile-ink",
-        )}
-      >
-        <Icon size={17} strokeWidth={ICON_STROKE} aria-hidden />
-      </span>
-      <h3 className="truncate text-[0.9375rem] font-medium">{title}</h3>
-      {extra && <span className="ml-auto">{extra}</span>}
-      <ArrowRight
-        size={16}
-        strokeWidth={ICON_STROKE}
-        aria-hidden
-        className="absolute top-[1.375rem] right-3.5 text-muted opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
-      />
-    </div>
-  );
-}
-
-function Value({ children, title }: { children: ReactNode; title?: string }) {
-  return (
-    <div title={title} className="mt-2.5 truncate text-[1.125rem] leading-tight font-semibold tracking-tight min-[1240px]:text-[1.375rem]">
-      {children}
-    </div>
-  );
-}
-
-function Sub({ children }: { children: ReactNode }) {
-  return <div className="mt-1 text-[0.875rem] leading-snug text-muted">{children}</div>;
-}
-
-function Loading() {
-  return (
-    <div aria-hidden>
-      <Skeleton className="mt-3 h-6 w-3/4" />
-      <Skeleton className="mt-2 h-4 w-1/2" />
-      <Skeleton className="mt-3 h-7 w-24 rounded-lg" />
-    </div>
-  );
-}
-
-export function InlineError({ what, onRetry }: { what: string; onRetry: () => void }) {
-  return (
-    <div className="mt-3 text-[0.875rem]" role="alert">
-      <p className="text-muted">Couldn't read {what}</p>
-      <button onClick={onRetry} className="relative z-[2] mt-1 font-medium text-accent underline-offset-2 hover:underline">
-        Try again
-      </button>
-    </div>
-  );
-}
-
-const shell = "group relative h-full p-3.5 text-left transition-colors hover:border-[#d4d4dc]";
-
-/** The overlay button makes the whole card the link, without nesting the "Try again" buttons inside a button. */
-function Overlay({ label, onOpen }: { label: string; onOpen: () => void }) {
-  return <button onClick={onOpen} aria-label={label} className="absolute inset-0 z-[1] rounded-[18px]" />;
-}
-
-function StabilityCard({ d, retry, onOpen }: { d: SystemData; retry: Retry; onOpen: OpenPage }) {
-  const s = d.get_stability;
-  const n = s.status === "ok" ? blueScreensLast7Days(s.data) : 0;
-  return (
-    <Card className={shell}>
-      <Overlay label="Stability: open Crash Detective" onOpen={() => onOpen("crash")} />
-      <CardHead icon={Activity} title="Stability" tile={s.status === "ok" && n > 0 ? "danger" : "accent"} />
-      {s.status === "loading" && <Loading />}
-      {s.status === "error" && <InlineError what="stability info" onRetry={() => retry("get_stability")} />}
-      {s.status === "ok" && (
+    <Card className="group relative flex h-34 flex-col gap-1 p-4 text-left transition-colors hover:border-strong">
+      <button onClick={onOpen} aria-label={label} className="absolute inset-0 z-[1] rounded-[16px]" />
+      <div className="flex items-center gap-2.5">
+        <span className={cn("grid size-8 shrink-0 place-items-center rounded-[10px]", danger ? "bg-danger-soft text-danger" : "bg-tile text-tile-ink")}>
+          <Icon fontSize={20} aria-hidden />
+        </span>
+        <h3 className="truncate text-card font-semibold">{title}</h3>
+        <ArrowRightRegular
+          fontSize={16}
+          aria-hidden
+          className="ml-auto text-muted opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+        />
+      </div>
+      {state?.loading && (
+        <div aria-hidden className="mt-1">
+          <Skeleton className="h-6 w-3/4" />
+          <Skeleton className="mt-2 h-4 w-1/2" />
+          <Skeleton className="mt-2 h-6 w-24 rounded-full" />
+        </div>
+      )}
+      {state?.error && (
+        <div className="text-body" role="alert">
+          <p className="text-muted">Couldn't read {state.error.what}</p>
+          <button onClick={state.error.retry} className="relative z-[2] font-medium text-accent underline-offset-2 hover:underline">
+            Try again
+          </button>
+        </div>
+      )}
+      {!state?.loading && !state?.error && (
         <>
-          <Value>{plural(n, "blue screen", "blue screens")}</Value>
-          <Sub>in the last 7 days</Sub>
-          <div className="mt-2.5">
-            {n > 0 ? <Badge tone="danger">Needs Attention</Badge> : <Badge tone="success">Stable</Badge>}
-          </div>
+          <div className="mt-1 truncate text-metric font-semibold tracking-tight">{value}</div>
+          <div className="truncate text-secondary text-muted">{sub}</div>
+          <div className="mt-auto flex h-6 items-center gap-2">{chip}</div>
         </>
       )}
     </Card>
   );
 }
 
-function StorageCard({ d, retry, onOpen }: { d: SystemData; retry: Retry; onOpen: OpenPage }) {
-  const s = d.get_storage;
-  const c = s.status === "ok" ? systemDrive(s.data.drives) : undefined;
+const tileState = (s: { status: string }, what: string, retry: () => void): TileState | undefined =>
+  s.status === "loading" || s.status === "idle" ? { loading: true } : s.status === "error" ? { error: { what, retry } } : undefined;
+
+export function StatCards({ data, retry, onOpen }: { data: SystemData; retry: Retry; onOpen: OpenPage }) {
+  const findings = useFindingsStore();
+  const stab = data.get_stability;
+  const stored = data.get_storage;
+  const hw = data.get_hardware;
+  const start = data.get_startup;
+  const n = stab.status === "ok" ? blueScreensLast7Days(stab.data) : 0;
+  const c = stored.status === "ok" ? systemDrive(stored.data.drives) : undefined;
   const low = c ? freeRatio(c) < LOW_DISK_RATIO : false;
-  return (
-    <Card className={shell}>
-      <Overlay label="Storage: open Storage Cleaner" onOpen={() => onOpen("storage")} />
-      <CardHead icon={HardDrive} title="Storage" />
-      {s.status === "loading" && <Loading />}
-      {s.status === "error" && <InlineError what="storage info" onRetry={() => retry("get_storage")} />}
-      {s.status === "ok" && !c && <Sub>No system drive found</Sub>}
-      {s.status === "ok" && c && (
-        <>
-          <Value>{formatGB(c.freeBytes)} free</Value>
-          <Sub>
-            of {formatGB(c.totalBytes)} ({c.letter})
-          </Sub>
-          <div className="mt-[1.125rem]">
-            <Progress value={1 - freeRatio(c)} tone={low ? "warning" : "accent"} label={`${c.letter} used space`} />
-          </div>
-        </>
-      )}
-    </Card>
-  );
-}
+  const gpu = hw.status === "ok" ? primaryGpu(hw.data) : undefined;
+  const extra = hw.status === "ok" ? realGpus(hw.data).length - 1 : 0;
+  const drv = data.check_driver_updates;
+  const driver: { tone: Tone; text: string } =
+    drv.status === "ok"
+      ? hasDisplayDriverUpdate(drv.data)
+        ? { tone: "warning", text: "Update available" }
+        : { tone: "success", text: "Driver up to date" }
+      : drv.status === "error"
+        ? { tone: "neutral", text: "Driver not checked" }
+        : { tone: "neutral", text: "Checking driver" };
+  const crashResolved = findings.byId("crashes")?.state === "resolved";
 
-function MemoryCard({ d, retry, onOpen }: { d: SystemData; retry: Retry; onOpen: OpenPage }) {
-  const h = d.get_hardware;
   return (
-    <Card className={shell}>
-      <Overlay label="Memory: open Memory" onOpen={() => onOpen("memory")} />
-      <CardHead icon={MemoryStick} title="Memory" />
-      {h.status === "loading" && <Loading />}
-      {h.status === "error" && <InlineError what="hardware info" onRetry={() => retry("get_hardware")} />}
-      {h.status === "ok" && (
-        <>
-          <Value>{formatRam(h.data.ramBytes)}</Value>
-          <Sub>
-            {h.data.ramSticks > 0 ? `${plural(h.data.ramSticks, "stick", "sticks")} · ` : ""}
-            {channelLabel(h.data)}
-          </Sub>
-          {needsRamUpgradeTip(h.data) && h.data.ramSlots > h.data.ramSticks && (
-            <div className="mt-2.5">
-              <Badge tone="warning">{plural(h.data.ramSlots - h.data.ramSticks, "slot free", "slots free")}</Badge>
-            </div>
-          )}
-        </>
-      )}
-    </Card>
-  );
-}
-
-function DriverPill({ d }: { d: SystemData }) {
-  const u = d.check_driver_updates;
-  if (u.status !== "ok" && u.status !== "error") return <Badge tone="neutral">Checking…</Badge>;
-  if (u.status === "error") return <Badge tone="neutral">Not checked</Badge>;
-  return hasDisplayDriverUpdate(u.data) ? (
-    <Badge tone="warning">Update available</Badge>
-  ) : (
-    <Badge tone="success">Up to date</Badge>
-  );
-}
-
-function GraphicsCard({ d, retry, onOpen }: { d: SystemData; retry: Retry; onOpen: OpenPage }) {
-  const h = d.get_hardware;
-  const to = () => onOpen("hardware");
-  if (h.status !== "ok") {
-    return (
-      <Card className={shell}>
-        <Overlay label="Graphics: open Hardware" onOpen={to} />
-        <CardHead icon={Monitor} title="Graphics" />
-        {h.status === "loading" ? <Loading /> : <InlineError what="hardware info" onRetry={() => retry("get_hardware")} />}
-      </Card>
-    );
-  }
-  const gpu = primaryGpu(h.data);
-  const extra = realGpus(h.data).length - 1;
-  const driverFailed = d.check_driver_updates.status === "error";
-  return (
-    <Card className={shell}>
-      <Overlay label={`Graphics: ${gpu?.name ?? "none"}. Open Hardware`} onOpen={to} />
-      <CardHead
-        icon={Monitor}
-        title="Graphics"
-        extra={extra > 0 && <span className="rounded-md bg-subtle px-1.5 py-0.5 text-[0.75rem] font-medium text-muted">+{extra}</span>}
+    <section aria-label="System summary" className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-4">
+      <Tile
+        icon={PulseRegular}
+        title="Stability"
+        danger={stab.status === "ok" && n > 0}
+        label="Stability: open Crash Detective"
+        onOpen={() => onOpen("crash")}
+        state={tileState(stab, "stability info", () => retry("get_stability"))}
+        value={plural(n, "blue screen", "blue screens")}
+        sub="in the last 7 days"
+        chip={
+          n > 0 ? (
+            <Badge tone="danger">Needs attention</Badge>
+          ) : crashResolved ? (
+            <Badge tone="success">Resolved</Badge>
+          ) : (
+            <Badge tone="success">Stable</Badge>
+          )
+        }
       />
-      {gpu ? (
-        <>
-          <Value title={gpu.name}>{shortGpuName(gpu.name)}</Value>
-          <Sub>Driver {gpu.driverVersion}</Sub>
-          <div className="mt-2.5">
-            <DriverPill d={d} />
-          </div>
-          <div className="mt-1 flex h-[1.125rem] items-baseline gap-2 overflow-hidden whitespace-nowrap text-[0.75rem] leading-snug text-muted">
-            {driverFailed ? (
-              <>
-                <span>Check failed</span>
+      <Tile
+        icon={HardDriveRegular}
+        title="Storage"
+        label="Storage: open Storage Cleaner"
+        onOpen={() => onOpen("storage")}
+        state={tileState(stored, "storage info", () => retry("get_storage"))}
+        value={c ? `${formatGB(c.freeBytes)} free` : "No system drive"}
+        sub={c ? `of ${formatGB(c.totalBytes)} (${c.letter})` : ""}
+        chip={c && (low ? <Badge tone="warning">Low space</Badge> : <Badge tone="success">Enough space</Badge>)}
+      />
+      <Tile
+        icon={RamRegular}
+        title="Memory"
+        label="Memory: open Memory"
+        onOpen={() => onOpen("memory")}
+        state={tileState(hw, "hardware info", () => retry("get_hardware"))}
+        value={hw.status === "ok" ? formatRam(hw.data.ramBytes) : ""}
+        sub={hw.status === "ok" ? `${hw.data.ramSticks > 0 ? `${plural(hw.data.ramSticks, "stick", "sticks")}, ` : ""}${channelLabel(hw.data)}` : ""}
+        chip={
+          hw.status === "ok" &&
+          (needsRamUpgradeTip(hw.data) ? (
+            <Badge tone="warning">
+              {hw.data.ramSlots > hw.data.ramSticks ? `${plural(hw.data.ramSlots - hw.data.ramSticks, "slot", "slots")} free` : "Single channel"}
+            </Badge>
+          ) : (
+            <Badge tone="neutral">{channelLabel(hw.data)}</Badge>
+          ))
+        }
+      />
+      <Tile
+        icon={DesktopRegular}
+        title="Graphics"
+        label={`Graphics: ${gpu?.name ?? "none"}. Open Hardware`}
+        onOpen={() => onOpen("hardware", "graphics")}
+        state={tileState(hw, "hardware info", () => retry("get_hardware"))}
+        value={gpu ? <span title={gpu.name}>{shortGpuName(gpu.name)}</span> : "No adapter"}
+        sub={gpu ? `Driver ${gpu.driverVersion}${extra > 0 ? `, +${extra} more` : ""}` : ""}
+        chip={
+          gpu && (
+            <>
+              <Badge tone={driver.tone}>{driver.text}</Badge>
+              {drv.status === "error" && (
                 <button
                   onClick={() => retry("check_driver_updates")}
                   aria-label="Retry the driver update check"
-                  className="relative z-[2] font-medium text-accent underline-offset-2 hover:underline"
+                  className="relative z-[2] text-secondary font-medium text-accent hover:underline"
                 >
                   Retry
                 </button>
-              </>
-            ) : (
-              d.check_driver_updates.status === "ok" && "via Windows Update"
-            )}
-          </div>
-        </>
-      ) : (
-        <Sub>No graphics adapter found</Sub>
-      )}
-    </Card>
-  );
-}
-
-function StartupCard({ d, retry, onOpen }: { d: SystemData; retry: Retry; onOpen: OpenPage }) {
-  const s = d.get_startup;
-  return (
-    <Card className={shell}>
-      <Overlay label="Startup: open Startup Manager" onOpen={() => onOpen("startup")} />
-      <CardHead icon={Power} title="Startup" />
-      {s.status === "loading" && <Loading />}
-      {s.status === "error" && <InlineError what="startup apps" onRetry={() => retry("get_startup")} />}
-      {s.status === "ok" && (
-        <>
-          <Value>{plural(enabledStartup(s.data), "app", "apps")}</Value>
-          <Sub>on at startup · {s.data.length} listed</Sub>
-        </>
-      )}
-    </Card>
-  );
-}
-
-export function StatCards({ data, retry, onOpen }: { data: SystemData; retry: Retry; onOpen: OpenPage }) {
-  return (
-    <section aria-label="System summary" className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
-      <StabilityCard d={data} retry={retry} onOpen={onOpen} />
-      <StorageCard d={data} retry={retry} onOpen={onOpen} />
-      <MemoryCard d={data} retry={retry} onOpen={onOpen} />
-      <GraphicsCard d={data} retry={retry} onOpen={onOpen} />
-      <StartupCard d={data} retry={retry} onOpen={onOpen} />
+              )}
+            </>
+          )
+        }
+      />
+      <Tile
+        icon={PowerRegular}
+        title="Startup"
+        label="Startup: open Startup Manager"
+        onOpen={() => onOpen("startup")}
+        state={tileState(start, "startup apps", () => retry("get_startup"))}
+        value={start.status === "ok" ? plural(enabledStartup(start.data), "app", "apps") : ""}
+        sub={start.status === "ok" ? `on at startup, ${start.data.length} listed` : ""}
+        chip={start.status === "ok" && (enabledStartup(start.data) > 6 ? <Badge tone="warning">Many apps</Badge> : <Badge tone="success">Light</Badge>)}
+      />
     </section>
   );
 }

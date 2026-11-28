@@ -1,18 +1,35 @@
-import { useState, type ReactNode } from "react";
-import { Check, ChevronDown, Gamepad2, Info, Layers, Monitor, Power, TriangleAlert, Video, type LucideIcon } from "lucide-react";
+import { useMemo, useState, type ReactNode } from "react";
+import {
+  AddRegular,
+  CheckmarkRegular,
+  ChevronDownRegular,
+  DesktopRegular,
+  InfoRegular,
+  PowerRegular,
+  SearchRegular,
+  StackRegular,
+  VideoRegular,
+  WarningRegular,
+  XboxControllerRegular,
+  type FluentIcon,
+} from "@fluentui/react-icons";
 import type { ChangeRequest, GpuAppPreference, GpuPref, SystemState } from "../types";
-import { useSys } from "../lib/useSystemData";
-import { Page, Empty } from "../components/Page";
+import { useSys, value } from "../lib/useSystemData";
+import { Page } from "../components/Page";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Switch } from "../components/ui/switch";
+import { Segmented } from "../components/ui/segmented";
+import { ActionBar } from "../components/ui/action-bar";
+import { FindingChip } from "../components/ui/finding-chip";
 import { Show } from "../components/Show";
 import { AntiCheatCard } from "../components/AntiCheatCard";
 import { useReview, type ReviewItem } from "../components/Review";
+import { useFindingsStore } from "../lib/findings";
 import { valorantRequirements, VALORANT_NOTE } from "../lib/requirements";
-import { powerHoldsBack } from "../lib/derive";
-import { ICON_STROKE } from "./nav";
+import { hasDualGpu, powerHoldsBack, primaryGpu } from "../lib/derive";
+import { plural, shortGpuName } from "../lib/format";
 
 type Mode = "best_performance" | "balanced" | "best_efficiency";
 const MODE_LABEL: Record<SystemState["power"]["mode"], string> = {
@@ -23,10 +40,11 @@ const MODE_LABEL: Record<SystemState["power"]["mode"], string> = {
 };
 
 const GPU_PREF_LABEL: Record<GpuPref, string> = {
-  auto: "Let Windows decide",
+  auto: "Windows decides",
   power_saving: "Power saving",
   high_performance: "High performance",
 };
+const GPU_ITEMS = (Object.keys(GPU_PREF_LABEL) as GpuPref[]).map((id) => ({ id, label: GPU_PREF_LABEL[id] }));
 
 const TIPS = [
   "Use low in-game graphics settings",
@@ -35,6 +53,8 @@ const TIPS = [
   "Keep the graphics driver up to date",
   "Use fullscreen mode, not windowed",
 ];
+
+const SEARCH_FROM = 5;
 
 function onOff(v: boolean | null) {
   return v === null ? "Unknown" : v ? "On" : "Off";
@@ -47,20 +67,20 @@ function SettingRow({
   focusId,
   children,
 }: {
-  icon: LucideIcon;
+  icon: FluentIcon;
   title: string;
-  desc: string;
+  desc: ReactNode;
   focusId?: string;
   children: ReactNode;
 }) {
   return (
-    <li data-focus-id={focusId} className="flex items-center gap-3 px-4 py-2.5">
-      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-tile text-tile-ink">
-        <Icon size={16} strokeWidth={ICON_STROKE} aria-hidden />
+    <li data-focus-id={focusId} className="flex min-h-14 items-center gap-3 px-4 py-3">
+      <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-tile text-tile-ink">
+        <Icon fontSize={20} aria-hidden />
       </span>
       <div className="min-w-0 flex-1">
-        <div className="text-[0.875rem] font-medium">{title}</div>
-        <div className="truncate text-[0.8125rem] text-muted">{desc}</div>
+        <div className="text-card font-medium">{title}</div>
+        <div className="text-secondary text-muted">{desc}</div>
       </div>
       {children}
     </li>
@@ -72,7 +92,7 @@ function Requirements({ s }: { s: SystemState }) {
   const tone = (c: "pass" | "fail" | "unknown") => (c === "pass" ? "success" : c === "fail" ? "warning" : "neutral");
   return (
     <>
-      <dl className="space-y-1.5 px-4 pb-2 text-[0.875rem]">
+      <dl className="space-y-2 px-4 pb-3 text-body">
         <div className="flex items-center justify-between">
           <dt>Secure Boot</dt>
           <dd>
@@ -87,7 +107,7 @@ function Requirements({ s }: { s: SystemState }) {
         </div>
       </dl>
       {r.failing && (
-        <p role="note" className="mx-3 mb-3 rounded-lg bg-warning-soft px-3 py-2 text-[0.8125rem] leading-snug text-warning">
+        <p role="note" className="mx-4 mb-3 rounded-[10px] bg-warning-soft px-3 py-2 text-secondary text-warning">
           {VALORANT_NOTE} Lagsmith never changes them.
         </p>
       )}
@@ -95,99 +115,148 @@ function Requirements({ s }: { s: SystemState }) {
   );
 }
 
+/** Full-width, searchable, page-scrolling list. Changes stage into the ActionBar (spec 9.5). */
 function GpuPrefCard({
-  onSelect,
+  pending,
+  added,
+  stage,
 }: {
-  onSelect: (title: string, items: ReviewItem[], changes: ChangeRequest[]) => void;
+  pending: Record<string, GpuPref>;
+  added: { name: string; exe: string }[];
+  stage: (app: { name: string; exe: string }, pref: GpuPref, current: GpuPref | null) => void;
 }) {
   const { data, load } = useSys();
-  const [customExe, setCustomExe] = useState("");
-  const [customPref, setCustomPref] = useState<GpuPref>("high_performance");
+  const hw = value(data.get_hardware);
+  const [query, setQuery] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [exe, setExe] = useState("");
+  const [pref, setPref] = useState<GpuPref>("high_performance");
+  const apps: GpuAppPreference[] = data.get_gpu_preferences.data ?? [];
 
-  const ask = (app: Pick<GpuAppPreference, "name" | "exe">, preference: GpuPref) =>
-    onSelect(
-      `Set GPU preference for ${app.name}`,
-      [{ label: `${app.name}: ${GPU_PREF_LABEL[preference]}`, detail: app.exe }],
-      [{ kind: "gpuPreference", exe: app.exe, preference }],
-    );
+  const rows = useMemo(() => {
+    const all = [
+      ...apps.map((a) => ({ ...a, isNew: false })),
+      ...added.filter((a) => !apps.some((x) => x.exe === a.exe)).map((a) => ({ ...a, preference: "auto" as GpuPref, source: "You added it", isNew: true })),
+    ];
+    const q = query.trim().toLowerCase();
+    return all
+      .filter((a) => !q || a.name.toLowerCase().includes(q) || a.exe.toLowerCase().includes(q))
+      .sort((x, y) => {
+        const nx = Number((pending[x.exe] ?? x.preference) !== "auto");
+        const ny = Number((pending[y.exe] ?? y.preference) !== "auto");
+        return ny - nx || x.name.localeCompare(y.name);
+      });
+  }, [apps, added, query, pending]);
 
-  const addCustom = (e: React.FormEvent) => {
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = customExe.trim().replace(/^"+|"+$/g, "").trim();
+    const trimmed = exe.trim().replace(/^"+|"+$/g, "").trim();
     if (!trimmed) return;
     const name = trimmed.split(/[\\/]/).pop()?.replace(/\.exe$/i, "") || trimmed;
-    ask({ name, exe: trimmed }, customPref);
+    stage({ name, exe: trimmed }, pref, null);
+    setExe("");
   };
 
+  const single = hw && !hasDualGpu(hw);
+  const gpu = hw ? primaryGpu(hw) : undefined;
+
   return (
-    <Card className="flex min-h-0 flex-col" aria-labelledby="gpu-pref-title" data-focus-id="gpu-pref">
-      <div className="flex items-center gap-2 px-4 pt-3 pb-1.5">
-        <Monitor size={16} strokeWidth={ICON_STROKE} className="text-muted" aria-hidden />
-        <h2 id="gpu-pref-title" className="text-[0.9375rem] font-semibold">
+    <Card aria-labelledby="gpu-pref-title" data-focus-id="gpu-pref">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+        <DesktopRegular fontSize={20} className="text-muted" aria-hidden />
+        <h2 id="gpu-pref-title" className="text-card font-semibold">
           Per-app GPU preference
         </h2>
-      </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <Show load={data.get_gpu_preferences} what="graphics preferences" onRetry={() => load("get_gpu_preferences")}>
-          {(apps) =>
-            apps.length === 0 ? (
-              <Empty>No apps listed yet. Add an app .exe below to set its GPU preference.</Empty>
-            ) : (
-              <ul className="divide-y divide-line" aria-label="Per-app GPU preferences">
-                {apps.map((app) => (
-                  <li key={app.exe} className="flex items-center gap-2.5 px-4 py-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[0.875rem] font-medium">{app.name}</div>
-                      <div className="truncate text-[0.75rem] text-muted" title={app.exe}>
-                        {app.exe}
-                      </div>
-                    </div>
-                    <select
-                      aria-label={`GPU preference for ${app.name}`}
-                      value={app.preference}
-                      onChange={(e) => ask(app, e.currentTarget.value as GpuPref)}
-                      className="h-9 min-w-[9.5rem] shrink-0 rounded-lg border border-line bg-surface px-2 text-[0.8125rem]"
-                    >
-                      <option value="auto">Let Windows decide</option>
-                      <option value="power_saving">Power saving</option>
-                      <option value="high_performance">High performance</option>
-                    </select>
-                  </li>
-                ))}
-              </ul>
-            )
-          }
-        </Show>
-      </div>
-      <form onSubmit={addCustom} className="border-t border-line px-4 py-2.5">
-        <label htmlFor="game-exe" className="block text-[0.8125rem] font-medium">
-          Add a game .exe
-        </label>
-        <div className="mt-1.5 flex items-center gap-2">
-        <input
-          id="game-exe"
-          type="text"
-          value={customExe}
-          onChange={(e) => setCustomExe(e.target.value)}
-          placeholder="C:\Games\Game\game.exe"
-          aria-label="App .exe path"
-          className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-surface px-2.5 text-[0.8125rem] placeholder:text-muted"
-        />
-        <select
-          aria-label="GPU preference for new app"
-          value={customPref}
-          onChange={(e) => setCustomPref(e.currentTarget.value as GpuPref)}
-          className="h-9 min-w-[9.5rem] rounded-lg border border-line bg-surface px-2 text-[0.8125rem]"
-        >
-          <option value="high_performance">High performance</option>
-          <option value="power_saving">Power saving</option>
-          <option value="auto">Let Windows decide</option>
-        </select>
-        <Button type="submit" variant="outline" disabled={!customExe.trim()}>
-          Set
-        </Button>
+        <div className="ml-auto flex items-center gap-2">
+          {!single && apps.length + added.length > SEARCH_FROM && (
+            <label className="relative">
+              <SearchRegular fontSize={16} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search apps"
+                aria-label="Search apps"
+                className="h-8 w-56 rounded-[8px] border border-line bg-surface pr-3 pl-9 text-secondary placeholder:text-muted"
+              />
+            </label>
+          )}
+          {!single && (
+            <Button variant="ghost" size="sm" aria-expanded={adding} onClick={() => setAdding((a) => !a)}>
+              <AddRegular fontSize={16} aria-hidden />
+              Add a game
+            </Button>
+          )}
         </div>
-      </form>
+      </div>
+      {single ? (
+        <p className="border-t border-line px-4 py-4 text-body text-muted">
+          This PC has one graphics adapter ({gpu ? shortGpuName(gpu.name) : "unknown"}), so a GPU preference has no effect.
+        </p>
+      ) : (
+        <>
+          <Show load={data.get_gpu_preferences} what="graphics preferences" onRetry={() => load("get_gpu_preferences")}>
+            {() =>
+              rows.length === 0 && !adding ? (
+                <p className="border-t border-line px-4 py-4 text-body text-muted">
+                  {query ? "No apps match your search." : "No per-app preferences yet. Windows decides for every app."}
+                </p>
+              ) : (
+                <ul className="divide-y divide-line border-t border-line" aria-label="Per-app GPU preferences">
+                  {rows.map((app) => {
+                    const current = pending[app.exe] ?? app.preference;
+                    return (
+                      <li key={app.exe} className="flex min-h-14 flex-wrap items-center gap-3 px-4 py-2">
+                        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-subtle text-body font-semibold">
+                          {app.name.charAt(0).toUpperCase()}
+                        </span>
+                        <div className="min-w-0 flex-1 basis-56">
+                          <div className="flex items-center gap-2">
+                            <span className="truncate text-card font-medium">{app.name}</span>
+                            <Badge tone="neutral">{app.source}</Badge>
+                            {app.exe in pending && <Badge tone="info">Staged</Badge>}
+                          </div>
+                          <code className="block truncate font-code text-caption text-muted" title={app.exe}>
+                            {app.exe}
+                          </code>
+                        </div>
+                        <Segmented
+                          label={`GPU preference for ${app.name}`}
+                          value={current}
+                          items={GPU_ITEMS}
+                          onChange={(p) => stage(app, p, app.isNew ? null : app.preference)}
+                        />
+                      </li>
+                    );
+                  })}
+                </ul>
+              )
+            }
+          </Show>
+          {adding && (
+            <form onSubmit={submit} className="border-t border-line px-4 py-3">
+              <label htmlFor="game-exe" className="block text-secondary font-medium">
+                Add a game .exe
+              </label>
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                <input
+                  id="game-exe"
+                  type="text"
+                  value={exe}
+                  onChange={(e) => setExe(e.target.value)}
+                  placeholder="Paste the full path, for example C:\Games\Game\game.exe"
+                  aria-label="App .exe path"
+                  className="h-10 min-w-[16rem] flex-1 rounded-[10px] border border-line bg-surface px-3 font-code text-secondary placeholder:font-sans placeholder:text-muted"
+                />
+                <Segmented label="GPU preference for new app" value={pref} items={GPU_ITEMS} onChange={setPref} />
+                <Button type="submit" variant="outline" disabled={!exe.trim()}>
+                  Set
+                </Button>
+              </div>
+            </form>
+          )}
+        </>
+      )}
     </Card>
   );
 }
@@ -195,9 +264,12 @@ function GpuPrefCard({
 export function GamingPage() {
   const { data, load } = useSys();
   const review = useReview();
+  const store = useFindingsStore();
   const sy = data.get_system;
   const s = sy.status === "ok" ? sy.data : undefined;
   const sec = data.get_security;
+  const [pending, setPending] = useState<Record<string, GpuPref>>({});
+  const [added, setAdded] = useState<{ name: string; exe: string }[]>([]);
 
   const send = (title: string, items: ReviewItem[], changes: ChangeRequest[]) =>
     review({ title, groups: [{ label: "Windows gaming settings", items }], changes });
@@ -228,15 +300,43 @@ export function GamingPage() {
       todo.map((t) => t.change),
     );
 
+  /** Staging a GPU preference. Setting an app back to what it already has removes it from the staged list. */
+  const stage = (app: { name: string; exe: string }, pref: GpuPref, current: GpuPref | null) => {
+    setPending((p) => {
+      const n = { ...p };
+      if (current !== null && pref === current) delete n[app.exe];
+      else n[app.exe] = pref;
+      return n;
+    });
+    if (current === null) setAdded((a) => (a.some((x) => x.exe === app.exe) ? a : [...a, app]));
+  };
+
+  const stagedList = Object.entries(pending).map(([exe, pref]) => ({
+    exe,
+    pref,
+    name: data.get_gpu_preferences.data?.find((a) => a.exe === exe)?.name ?? added.find((a) => a.exe === exe)?.name ?? exe,
+  }));
+  const applyGpu = () => {
+    review({
+      title: stagedList.length === 1 ? `Set GPU preference for ${stagedList[0].name}` : `Set GPU preference for ${stagedList.length} apps`,
+      groups: [{ label: "Windows graphics settings", items: stagedList.map((x) => ({ label: `${x.name}: ${GPU_PREF_LABEL[x.pref]}`, detail: x.exe })) }],
+      changes: stagedList.map((x) => ({ kind: "gpuPreference" as const, exe: x.exe, preference: x.pref })),
+    });
+    setPending({});
+    setAdded([]);
+  };
+
+  const powerResolved = store.byId("power-efficiency")?.state === "resolved" && s && !powerHoldsBack(s.power);
+
   return (
     <Page title="Gaming Mode" subtitle="Normal Windows settings for smoother games. Every change is reviewed first and can be undone.">
-      <Card className="flex shrink-0 items-center gap-4 px-5 py-3.5">
-        <span className="grid size-11 place-items-center rounded-xl bg-tile text-tile-ink">
-          <Gamepad2 size={22} strokeWidth={ICON_STROKE} aria-hidden />
+      <Card className="flex min-h-18 items-center gap-4 px-4 py-3">
+        <span className="grid size-11 shrink-0 place-items-center rounded-[12px] bg-tile text-tile-ink">
+          <XboxControllerRegular fontSize={24} aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-[1rem] font-semibold">Optimize for gaming</h2>
-          <p className="text-[0.875rem] text-muted">
+          <h2 className="text-card font-semibold">Optimize for gaming</h2>
+          <p className="text-body text-muted">
             {!s
               ? "Game Mode on, Game Bar background recording off, power mode Best performance."
               : todo.length === 0
@@ -249,132 +349,155 @@ export function GamingPage() {
         </Button>
       </Card>
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] gap-4">
-        <div className="flex min-h-0 flex-col gap-4">
-          <Card className="shrink-0">
-            <h2 className="px-4 pt-3 pb-1 text-[0.9375rem] font-semibold">Optimization settings</h2>
-            <Show load={sy} what="gaming settings" onRetry={() => load("get_system")}>
-              {(st) => (
-                <ul className="divide-y divide-line">
-                  <SettingRow icon={Gamepad2} title="Game Mode" desc="Prioritize system resources for games">
-                    <Switch
-                      checked={st.gameMode}
-                      label="Game Mode"
-                      onChange={(on) =>
-                        send(on ? "Turn on Game Mode" : "Turn off Game Mode", [{ label: on ? "Turn on Game Mode" : "Turn off Game Mode" }], [
-                          { kind: "gameMode", on },
-                        ])
-                      }
-                    />
-                  </SettingRow>
-                  <SettingRow icon={Video} title="Game Bar recording" desc="Background recording costs CPU and disk">
-                    <Switch
-                      checked={st.gameBarCapture}
-                      label="Game Bar background recording"
-                      onChange={(on) => {
-                        const label = on ? "Turn on Game Bar background recording" : "Turn off Game Bar background recording";
-                        send(label, [{ label }], [{ kind: "gameBarCapture", on }]);
-                      }}
-                    />
-                  </SettingRow>
-                  <SettingRow icon={Power} title="Power mode" desc={`Plan: ${st.power.plan}`} focusId="power-mode">
-                    <select
-                      aria-label="Power mode"
-                      value={st.power.mode}
-                      onChange={(e) => {
-                        const mode = e.currentTarget.value as Mode;
-                        const label = `Set power mode to ${MODE_LABEL[mode]}`;
-                        send(label, [{ label, detail: `Now: ${MODE_LABEL[st.power.mode]}` }], [{ kind: "powerMode", mode }]);
-                      }}
-                      className="h-9 min-w-[9.5rem] rounded-lg border border-line bg-surface px-2 text-[0.8125rem]"
-                    >
-                      {st.power.mode === "unknown" && (
-                        <option value="unknown" disabled>
-                          Unknown
-                        </option>
-                      )}
-                      <option value="best_performance">Best performance</option>
-                      <option value="balanced">Balanced</option>
-                      <option value="best_efficiency">Best power efficiency</option>
-                    </select>
-                  </SettingRow>
-                  {powerHoldsBack(st.power) && (
-                    <li role="note" className="mx-3 my-2 rounded-lg bg-warning-soft px-3 py-2 text-[0.8125rem] leading-snug text-warning">
-                      Best power efficiency limits performance even though you're plugged in. Switch to Best performance before
-                      gaming.
-                    </li>
-                  )}
-                </ul>
-              )}
-            </Show>
-          </Card>
-          <GpuPrefCard onSelect={send} />
-        </div>
-
-        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto">
-          <AntiCheatCard title="VALORANT readiness" focusId="valorant" className="shrink-0">
-            <Show load={sy} what="Secure Boot and TPM state" onRetry={() => load("get_system")}>
-              {(st) => <Requirements s={st} />}
-            </Show>
-          </AntiCheatCard>
-
-          <Card className="shrink-0">
-            <details className="group">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-[18px] px-4 py-2.5 [&::-webkit-details-marker]:hidden">
-                <span className="text-[0.9375rem] font-semibold">What Lagsmith explains but never changes</span>
-                <ChevronDown size={17} strokeWidth={ICON_STROKE} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
-              </summary>
-              <div className="space-y-3 border-t border-line px-4 py-3">
-                <div>
-                  <h3 className="text-[0.875rem] font-semibold">Game tips (VALORANT)</h3>
-                  <ul className="mt-1.5 space-y-1">
-                    {TIPS.map((t) => (
-                      <li key={t} className="flex items-center gap-2 text-[0.875rem]">
-                        <Check size={15} strokeWidth={ICON_STROKE} className="shrink-0 text-accent" aria-hidden />
-                        {t}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    {sec.status === "ok" && sec.data.memoryIntegrity ? (
-                      <Info size={16} strokeWidth={ICON_STROKE} className="text-info" aria-hidden />
-                    ) : (
-                      <TriangleAlert size={16} strokeWidth={ICON_STROKE} className="text-muted" aria-hidden />
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(20rem,1fr))] items-start gap-4 min-[1000px]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] min-[1000px]:items-stretch">
+        <Card className="flex flex-col">
+          <h2 className="px-4 pt-4 pb-2 text-card font-semibold">Optimization settings</h2>
+          <Show load={sy} what="gaming settings" onRetry={() => load("get_system")}>
+            {(st) => (
+              <ul className="divide-y divide-line border-t border-line">
+                <SettingRow icon={XboxControllerRegular} title="Game Mode" desc="Prioritize system resources for games">
+                  <Switch
+                    checked={st.gameMode}
+                    label="Game Mode"
+                    onChange={(on) =>
+                      send(on ? "Turn on Game Mode" : "Turn off Game Mode", [{ label: on ? "Turn on Game Mode" : "Turn off Game Mode" }], [
+                        { kind: "gameMode", on },
+                      ])
+                    }
+                  />
+                </SettingRow>
+                <SettingRow icon={VideoRegular} title="Game Bar recording" desc="Background recording costs CPU and disk">
+                  <Switch
+                    checked={st.gameBarCapture}
+                    label="Game Bar background recording"
+                    onChange={(on) => {
+                      const label = on ? "Turn on Game Bar background recording" : "Turn off Game Bar background recording";
+                      send(label, [{ label }], [{ kind: "gameBarCapture", on }]);
+                    }}
+                  />
+                </SettingRow>
+                <SettingRow
+                  icon={PowerRegular}
+                  title="Power mode"
+                  desc={
+                    <span className="flex flex-wrap items-center gap-2">
+                      Plan: {st.power.plan}
+                      {powerResolved && <FindingChip state="resolved" />}
+                    </span>
+                  }
+                  focusId="power-mode"
+                >
+                  <select
+                    aria-label="Power mode"
+                    value={st.power.mode}
+                    onChange={(e) => {
+                      const mode = e.currentTarget.value as Mode;
+                      const label = `Set power mode to ${MODE_LABEL[mode]}`;
+                      send(label, [{ label, detail: `Now: ${MODE_LABEL[st.power.mode]}` }], [{ kind: "powerMode", mode }]);
+                    }}
+                    className="h-10 min-w-[11rem] shrink-0 rounded-[10px] border border-line bg-surface px-2.5 text-body"
+                  >
+                    {st.power.mode === "unknown" && (
+                      <option value="unknown" disabled>
+                        Unknown
+                      </option>
                     )}
-                    <h3 className="text-[0.875rem] font-semibold">
-                      Memory Integrity is{" "}
-                      {sec.status === "ok" ? (sec.data.memoryIntegrity ? "on" : "off") : sec.status === "error" ? "unknown" : "…"}
-                    </h3>
-                  </div>
-                  <p className="mt-1 text-[0.8125rem] leading-snug text-muted">
-                    It can cost some performance in games, but it blocks malicious drivers and some anti-cheats rely on it. Lagsmith
-                    explains it and never changes it. You can review it in Windows Security, Device security, Core isolation.
-                  </p>
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Layers size={16} strokeWidth={ICON_STROKE} className="text-muted" aria-hidden />
-                    <h3 className="text-[0.875rem] font-semibold">Hyper-V and WSL</h3>
-                  </div>
-                  {s ? (
-                    <p className="mt-1 text-[0.8125rem] leading-snug text-muted">
-                      Hyper-V is {s.hyperVRunning ? "running" : "not running"}
-                      {s.wslDistros.length > 0 ? `, and WSL has ${s.wslDistros.join(", ")} installed` : ""}.{" "}
-                      {s.hyperVRunning
-                        ? "Virtualization can cost a little game performance. Lagsmith explains it and leaves it as is."
-                        : "Nothing to note."}
-                    </p>
-                  ) : (
-                    <p className="mt-1 text-[0.8125rem] text-muted">{sy.status === "error" ? "Couldn't read Hyper-V state" : "Reading…"}</p>
-                  )}
-                </div>
-              </div>
-            </details>
-          </Card>
-        </div>
+                    <option value="best_performance">Best performance</option>
+                    <option value="balanced">Balanced</option>
+                    <option value="best_efficiency">Best power efficiency</option>
+                  </select>
+                </SettingRow>
+                {powerHoldsBack(st.power) && (
+                  <li role="note" className="px-4 py-3 text-secondary text-warning">
+                    <span className="block rounded-[10px] bg-warning-soft px-3 py-2">
+                      Best power efficiency limits performance even though you're plugged in. Switch to Best performance before gaming.
+                    </span>
+                  </li>
+                )}
+              </ul>
+            )}
+          </Show>
+          <p className="mt-auto border-t border-line px-4 py-3 text-secondary text-muted">
+            Changes go through Review and can be undone from History.
+          </p>
+        </Card>
+
+        <AntiCheatCard title="VALORANT readiness" focusId="valorant">
+          <Show load={sy} what="Secure Boot and TPM state" onRetry={() => load("get_system")}>
+            {(st) => <Requirements s={st} />}
+          </Show>
+        </AntiCheatCard>
       </div>
+
+      <GpuPrefCard pending={pending} added={added} stage={stage} />
+
+      <Card>
+        <details className="group">
+          <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-[16px] px-4 py-3 [&::-webkit-details-marker]:hidden">
+            <span className="text-card font-semibold">What Lagsmith explains but never changes</span>
+            <ChevronDownRegular fontSize={16} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="grid gap-4 border-t border-line px-4 py-4 md:grid-cols-3">
+            <div>
+              <h3 className="text-body font-semibold">Game tips (VALORANT)</h3>
+              <ul className="mt-1.5 space-y-1">
+                {TIPS.map((t) => (
+                  <li key={t} className="flex items-center gap-2 text-body">
+                    <CheckmarkRegular fontSize={16} className="shrink-0 text-accent" aria-hidden />
+                    {t}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                {sec.status === "ok" && sec.data.memoryIntegrity ? (
+                  <InfoRegular fontSize={16} className="text-info" aria-hidden />
+                ) : (
+                  <WarningRegular fontSize={16} className="text-muted" aria-hidden />
+                )}
+                <h3 className="text-body font-semibold">
+                  Memory Integrity is {sec.status === "ok" ? (sec.data.memoryIntegrity ? "on" : "off") : sec.status === "error" ? "unknown" : "…"}
+                </h3>
+              </div>
+              <p className="mt-1 text-secondary text-muted">
+                It can cost some performance in games, but it blocks malicious drivers and some anti-cheats rely on it. Lagsmith explains it and never
+                changes it. You can review it in Windows Security, Device security, Core isolation.
+              </p>
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <StackRegular fontSize={16} className="text-muted" aria-hidden />
+                <h3 className="text-body font-semibold">Hyper-V and WSL</h3>
+              </div>
+              {s ? (
+                <p className="mt-1 text-secondary text-muted">
+                  Hyper-V is {s.hyperVRunning ? "running" : "not running"}
+                  {s.wslDistros.length > 0 ? `, and WSL has ${s.wslDistros.join(", ")} installed` : ""}.{" "}
+                  {s.hyperVRunning ? "Virtualization can cost a little game performance. Lagsmith explains it and leaves it as is." : "Nothing to note."}
+                </p>
+              ) : (
+                <p className="mt-1 text-secondary text-muted">{sy.status === "error" ? "Couldn't read Hyper-V state" : "Reading…"}</p>
+              )}
+            </div>
+          </div>
+        </details>
+      </Card>
+
+      {stagedList.length > 0 && (
+        <ActionBar summary={plural(stagedList.length, "GPU change", "GPU changes")}>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setPending({});
+              setAdded([]);
+            }}
+          >
+            Discard
+          </Button>
+          <Button onClick={applyGpu}>Review and apply</Button>
+        </ActionBar>
+      )}
     </Page>
   );
 }

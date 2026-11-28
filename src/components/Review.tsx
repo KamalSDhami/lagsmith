@@ -1,12 +1,11 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
-import { CircleCheck, CircleMinus, CircleX, ShieldAlert, Undo2 } from "lucide-react";
+import { ArrowUndoRegular, CheckmarkCircleRegular, DismissCircleRegular, ShieldErrorRegular, SubtractCircleRegular } from "@fluentui/react-icons";
 import type { ChangeRequest, ChangeSet } from "../types";
 import { act, errorMessage } from "../lib/api";
 import { useSys } from "../lib/useSystemData";
 import { formatGB } from "../lib/format";
 import { Dialog } from "./ui/dialog";
 import { Button } from "./ui/button";
-import { ICON_STROKE } from "../pages/nav";
 
 export interface ReviewItem {
   label: string;
@@ -70,9 +69,9 @@ export function useRefreshAfterChange() {
 }
 
 const statusIcon = {
-  done: <CircleCheck size={17} strokeWidth={1.75} className="text-success" aria-hidden />,
-  skipped: <CircleMinus size={17} strokeWidth={1.75} className="text-muted" aria-hidden />,
-  failed: <CircleX size={17} strokeWidth={1.75} className="text-danger" aria-hidden />,
+  done: <CheckmarkCircleRegular fontSize={20} className="text-success" aria-hidden />,
+  skipped: <SubtractCircleRegular fontSize={20} className="text-muted" aria-hidden />,
+  failed: <DismissCircleRegular fontSize={20} className="text-danger" aria-hidden />,
 };
 
 const statusText = { done: "Done", skipped: "Skipped", failed: "Failed" };
@@ -89,18 +88,18 @@ export function SetItems({ set }: { set: ChangeSet }) {
         <li key={i} className="flex items-start gap-3 py-2">
           <span className="mt-0.5">{statusIcon[it.status]}</span>
           <div className="min-w-0 flex-1">
-            <div className="text-[0.875rem]">{it.description}</div>
-            {it.detail && <div className="text-[0.8125rem] text-muted">{it.detail}</div>}
+            <div className="text-body">{it.description}</div>
+            {it.detail && <div className="text-secondary text-muted">{it.detail}</div>}
             {it.status === "done" && validPfn(it.reinstallPfn) && (
               <a
                 href={`ms-windows-store://pdp/?PFN=${it.reinstallPfn}`}
-                className="text-[0.8125rem] font-medium text-accent hover:underline"
+                className="text-secondary font-medium text-accent hover:underline"
               >
                 Reinstall from Microsoft Store
               </a>
             )}
           </div>
-          <span className="shrink-0 text-[0.8125rem] text-muted">{statusText[it.status]}</span>
+          <span className="shrink-0 text-secondary text-muted">{statusText[it.status]}</span>
         </li>
       ))}
     </ul>
@@ -159,9 +158,9 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
         {req && (
           <div className="flex max-h-[calc(100vh-4rem)] flex-col">
             <div className="border-b border-line px-6 pt-5 pb-4">
-              <h2 className="text-[1.125rem] font-semibold">{heading}</h2>
+              <h2 className="text-h2 font-semibold">{heading}</h2>
               {phase.kind === "review" && (
-                <p className="mt-0.5 text-[0.875rem] text-muted">
+                <p className="mt-0.5 text-body text-muted">
                   {count === 1 ? "1 change" : `${count} changes`}
                   {bytes > 0 && `, ${formatGB(bytes)} to free`}. Nothing changes until you apply.
                 </p>
@@ -172,19 +171,19 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
               {(phase.kind === "review" || phase.kind === "working") && (
                 <div className="space-y-3" aria-busy={phase.kind === "working"}>
                   {req.warning && (
-                    <p role="note" className="rounded-xl bg-warning-soft px-4 py-3 text-[0.875rem]">
+                    <p role="note" className="rounded-[12px] bg-warning-soft px-4 py-3 text-body">
                       {req.warning}
                     </p>
                   )}
                   {req.groups.map((g) => (
                     <section key={g.label}>
-                      <h3 className="text-[0.8125rem] font-medium text-muted">{g.label}</h3>
+                      <h3 className="text-secondary font-medium text-muted">{g.label}</h3>
                       <ul className="mt-1 divide-y divide-line">
                         {g.items.map((i, k) => (
-                          <li key={k} className="flex items-baseline justify-between gap-4 py-2 text-[0.875rem]">
+                          <li key={k} className="flex items-baseline justify-between gap-4 py-2 text-body">
                             <div className="min-w-0">
                               <div>{i.label}</div>
-                              {i.detail && <div className="truncate text-[0.8125rem] text-muted">{i.detail}</div>}
+                              {i.detail && <div className="truncate text-secondary text-muted">{i.detail}</div>}
                             </div>
                             {i.bytes !== undefined && <span className="shrink-0 tabular-nums">{formatGB(i.bytes)}</span>}
                           </li>
@@ -199,7 +198,7 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
                 <div data-testid="results">
                   <SetItems set={phase.set} />
                   {freedTotal(phase.set) > 0 && (
-                    <p className="mt-2 text-[0.875rem]">
+                    <p className="mt-2 text-body">
                       Space freed: <span className="font-semibold">{formatGB(freedTotal(phase.set))}</span>
                     </p>
                   )}
@@ -207,13 +206,13 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
               )}
 
               {phase.kind === "error" && (
-                <div role="alert" className="flex gap-3 rounded-xl bg-danger-soft p-4">
-                  <ShieldAlert size={20} strokeWidth={ICON_STROKE} className="shrink-0 text-danger" aria-hidden />
+                <div role="alert" className="flex gap-3 rounded-[12px] bg-danger-soft p-4">
+                  <ShieldErrorRegular fontSize={20} className="shrink-0 text-danger" aria-hidden />
                   <div>
-                    <p className="text-[0.9375rem] font-semibold text-danger">
+                    <p className="text-card font-semibold text-danger">
                       {phase.undo ? "Undo didn't run" : "Lagsmith didn't apply these changes"}
                     </p>
-                    <p className="mt-1 text-[0.875rem] text-ink">{phase.message}</p>
+                    <p className="mt-1 text-body text-ink">{phase.message}</p>
                   </div>
                 </div>
               )}
@@ -229,20 +228,20 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
                 </>
               )}
               {phase.kind === "working" && (
-                <span className="text-[0.875rem] text-muted" role="status">
+                <span className="text-body text-muted" role="status">
                   {phase.what === "apply" ? "Applying…" : "Undoing…"}
                 </span>
               )}
               {phase.kind === "result" && (
                 <>
                   {canUndo(phase.set) && undoNeedsConfirm(phase.set) && (
-                    <span className="mr-auto text-[0.8125rem] text-muted">
+                    <span className="mr-auto text-secondary text-muted">
                       To undo, use History & Undo. It shuts the distro down first and asks you to confirm.
                     </span>
                   )}
                   {canUndo(phase.set) && !undoNeedsConfirm(phase.set) && (
                     <Button variant="outline" onClick={() => undo(phase.set)}>
-                      <Undo2 size={16} strokeWidth={ICON_STROKE} aria-hidden />
+                      <ArrowUndoRegular fontSize={16} aria-hidden />
                       Undo
                     </Button>
                   )}

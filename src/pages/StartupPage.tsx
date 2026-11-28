@@ -1,14 +1,18 @@
-import { Lock } from "lucide-react";
+import { useState } from "react";
+import { LockClosedRegular } from "@fluentui/react-icons";
 import type { StartupApp } from "../types";
 import { useSys } from "../lib/useSystemData";
-import { Page, Empty } from "../components/Page";
+import { Page } from "../components/Page";
 import { Card } from "../components/ui/card";
+import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
 import { Switch } from "../components/ui/switch";
+import { ActionBar } from "../components/ui/action-bar";
+import { SummaryStrip } from "../components/ui/summary-strip";
 import { Show } from "../components/Show";
 import { useReview } from "../components/Review";
 import { isProtected, PROTECTED_REASON } from "../lib/protected";
-import { ICON_STROKE } from "./nav";
+import { plural } from "../lib/format";
 
 /** Why an entry can't be switched here, or null when it can. Anti-cheat always wins. */
 export function lockReason(a: StartupApp): string | null {
@@ -19,103 +23,122 @@ export function lockReason(a: StartupApp): string | null {
 }
 
 function sourceLabel(src: string) {
-  if (/^HKCU/i.test(src)) return "Current user";
+  if (/^HKCU/i.test(src)) return "You";
   if (/^HKLM/i.test(src)) return "All users";
   if (/startup folder/i.test(src)) return "Startup folder";
   return src;
 }
+
+const COLS = "grid-cols-[minmax(0,1.6fr)_minmax(0,0.8fr)_minmax(10rem,14rem)]";
 
 export function StartupPage() {
   const { data, load } = useSys();
   const review = useReview();
   const s = data.get_startup;
   const list = s.status === "ok" || s.status === "loading" ? s.data : undefined;
-  const enabled = list?.filter((a) => a.enabled).length;
+  /** Staged switches (spec 2.5): id -> wanted state. Nothing changes until Apply, then one Review sheet. */
+  const [pending, setPending] = useState<Record<string, boolean>>({});
 
-  const ask = (a: StartupApp, next: boolean) =>
-    review({
-      title: `${next ? "Turn on" : "Turn off"} ${a.name} at startup`,
-      groups: [
-        {
-          label: "Startup apps",
-          items: [{ label: `${next ? "Turn on" : "Turn off"} ${a.name}`, detail: `${sourceLabel(a.source)} · ${a.command}` }],
-        },
-      ],
-      changes: [{ kind: "startupEnabled", id: a.id, enabled: next }],
+  const stage = (a: StartupApp, next: boolean) =>
+    setPending((p) => {
+      const n = { ...p };
+      if (next === a.enabled) delete n[a.id];
+      else n[a.id] = next;
+      return n;
     });
 
+  const effective = (a: StartupApp) => pending[a.id] ?? a.enabled;
+  const staged = (list ?? []).filter((a) => a.id in pending && pending[a.id] !== a.enabled);
+  const onNow = list?.filter(effective).length;
+
+  const apply = () => {
+    const off = staged.filter((a) => !pending[a.id]);
+    const on = staged.filter((a) => pending[a.id]);
+    const items = (xs: StartupApp[], verb: string) => xs.map((a) => ({ label: `${verb} ${a.name}`, detail: `${sourceLabel(a.source)} · ${a.command}` }));
+    review({
+      title: staged.length === 1 ? `${pending[staged[0].id] ? "Turn on" : "Turn off"} ${staged[0].name} at startup` : `Change ${staged.length} startup apps`,
+      groups: [
+        ...(off.length ? [{ label: "Turn off at startup", items: items(off, "Turn off") }] : []),
+        ...(on.length ? [{ label: "Turn on at startup", items: items(on, "Turn on") }] : []),
+      ],
+      changes: staged.map((a) => ({ kind: "startupEnabled" as const, id: a.id, enabled: pending[a.id] })),
+    });
+    setPending({});
+  };
+
   return (
-    <Page
-      title="Startup Manager"
-      subtitle="Switch off what you don't need before a game. Every change is in History & Undo."
-      aside={
-        <div className="text-right">
-          <div className="text-[1.625rem] leading-tight font-semibold tabular-nums">{list ? enabled : "-"}</div>
-          <div className="text-[0.8125rem] text-muted">{list ? `on, of ${list.length} startup apps` : "Startup apps"}</div>
-        </div>
-      }
-    >
-      <Card className="flex min-h-0 flex-1 flex-col" data-focus-id="startup-list">
-        <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_6.5rem_minmax(11rem,14rem)] gap-4 border-b border-line px-5 py-2.5 text-[0.8125rem] font-medium text-muted">
+    <Page title="Startup Manager" subtitle="Switch off what you don't need before a game. Every change is in History & Undo.">
+      {list && <SummaryStrip items={[{ label: `on, of ${plural(list.length, "startup app", "startup apps")}`, value: onNow ?? 0 }]} />}
+      <Card data-focus-id="startup-list">
+        <div className={`grid ${COLS} gap-4 border-b border-line px-4 py-2.5 text-secondary font-medium text-muted`}>
           <span>App</span>
           <span>Source</span>
-          <span>Status</span>
           <span className="text-right">Startup</span>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <Show load={s} what="startup apps" onRetry={() => load("get_startup")}>
-            {(apps) =>
-              apps.length === 0 ? (
-                <Empty>No startup apps found.</Empty>
-              ) : (
-                <ul className="divide-y divide-line" aria-label="Startup apps">
-                  {/* Apps that are on come first: they are the ones that cost boot time. */}
-                  {[...apps].sort((x, y) => Number(y.enabled) - Number(x.enabled)).map((a) => {
+        <Show load={s} what="startup apps" onRetry={() => load("get_startup")}>
+          {(apps) =>
+            apps.length === 0 ? (
+              <p className="flex min-h-14 items-center px-4 py-3 text-body text-muted">No startup apps found.</p>
+            ) : (
+              <ul className="divide-y divide-line" aria-label="Startup apps">
+                {/* Apps that are on come first (they cost boot time), then Off, each alphabetical. */}
+                {[...apps]
+                  .sort((x, y) => Number(y.enabled) - Number(x.enabled) || x.name.localeCompare(y.name))
+                  .map((a) => {
                     const reason = lockReason(a);
                     const anticheat = reason === PROTECTED_REASON;
+                    const changed = a.id in pending;
                     return (
                       <li
                         key={a.id}
                         data-testid={`startup-${a.id}`}
                         data-locked={reason ? "true" : "false"}
-                        className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_6.5rem_minmax(11rem,14rem)] items-center gap-4 px-5 py-2"
+                        className={`grid min-h-14 ${COLS} items-center gap-4 px-4 py-2`}
                       >
                         <div className="flex min-w-0 items-center gap-3">
-                          <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-subtle text-[0.875rem] font-semibold">
+                          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-subtle text-body font-semibold">
                             {a.name.charAt(0).toUpperCase()}
                           </span>
                           <div className="min-w-0">
-                            <div className="truncate text-[0.9375rem] font-medium">{a.name}</div>
-                            <div className="truncate text-[0.75rem] text-muted" title={a.command}>
-                              {a.command}
+                            <div className="flex items-center gap-2">
+                              <span className="truncate text-card font-medium">{a.name}</span>
+                              {changed && <Badge tone="info">{pending[a.id] ? "Will turn on" : "Will turn off"}</Badge>}
                             </div>
+                            <code className="block truncate font-code text-caption text-muted" title={a.command}>
+                              {a.command}
+                            </code>
                           </div>
                         </div>
-                        <span className="truncate text-[0.875rem] text-muted" title={a.source}>
+                        <span className="truncate text-body text-muted" title={a.source}>
                           {sourceLabel(a.source)}
-                        </span>
-                        <span>
-                          <Badge tone={a.enabled ? "success" : "neutral"}>{a.enabled ? "On" : "Off"}</Badge>
                         </span>
                         <div className="flex items-center justify-end gap-2">
                           {reason ? (
-                            <span className="flex items-center gap-1.5 text-right text-[0.75rem] leading-snug text-muted" title={reason}>
-                              {anticheat && <Lock size={15} strokeWidth={ICON_STROKE} aria-hidden />}
-                              {reason}
+                            <span className="flex items-center gap-1.5 text-right text-secondary text-muted" title={reason}>
+                              {anticheat && <LockClosedRegular fontSize={16} aria-hidden />}
+                              {anticheat ? "Never changed by Lagsmith" : reason.startsWith("Machine-wide") ? "Needs admin" : "Locked"}
                             </span>
                           ) : (
-                            <Switch checked={a.enabled} label={`Start ${a.name} with Windows`} onChange={(next) => ask(a, next)} />
+                            <Switch checked={effective(a)} label={`Start ${a.name} with Windows`} onChange={(next) => stage(a, next)} />
                           )}
                         </div>
                       </li>
                     );
                   })}
-                </ul>
-              )
-            }
-          </Show>
-        </div>
+              </ul>
+            )
+          }
+        </Show>
       </Card>
+      {list && list.length > 0 && list.length <= 3 && <p className="text-body text-muted">Nothing else starts with Windows.</p>}
+      {staged.length > 0 && (
+        <ActionBar summary={`${plural(staged.length, "change", "changes")} to apply`}>
+          <Button variant="ghost" onClick={() => setPending({})}>
+            Discard
+          </Button>
+          <Button onClick={apply}>Apply {plural(staged.length, "change", "changes")}</Button>
+        </ActionBar>
+      )}
     </Page>
   );
 }

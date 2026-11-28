@@ -1,8 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Lock } from "lucide-react";
+import { LockClosedRegular } from "@fluentui/react-icons";
 import type { CacheItem, DiskUsage, Drive, SizedItem } from "../types";
-import { useSys } from "../lib/useSystemData";
-import { Page, Empty } from "../components/Page";
+import { useSys, value } from "../lib/useSystemData";
+import { Page } from "../components/Page";
+import { ActionBar } from "../components/ui/action-bar";
+import { FindingChip } from "../components/ui/finding-chip";
+import { useFindingsStore } from "../lib/findings";
 import { Card } from "../components/ui/card";
 import { Badge } from "../components/ui/badge";
 import { Button } from "../components/ui/button";
@@ -16,7 +19,6 @@ import { useReview } from "../components/Review";
 import { formatGB } from "../lib/format";
 import { systemDrive } from "../lib/derive";
 import { isProtected, PROTECTED_REASON } from "../lib/protected";
-import { ICON_STROKE } from "./nav";
 import { cn } from "../lib/cn";
 
 /** Three groups: what Lagsmith cleans, what it can move, and what is yours (shown for information only). */
@@ -34,13 +36,6 @@ interface Row {
   wslDistro?: string;
   locked?: string;
 }
-
-const TAB_NOTE: Record<Row["tab"], string> = {
-  dev: "Developer cache (safe, refills itself)",
-  system: "Temporary files",
-  move: "Can be moved to another drive",
-  files: "Your files: never cleaned automatically",
-};
 
 function cacheRows(caches: CacheItem[]): Row[] {
   return caches.map((c) => ({
@@ -124,7 +119,7 @@ function MoveDialog({
                 value={target}
                 onChange={(e) => setTarget(e.target.value)}
                 placeholder={"D:\\WSL\\Ubuntu"}
-                className="mt-1 h-9 w-full rounded-lg border border-line bg-surface px-2.5 text-[0.875rem]"
+                className="mt-1 h-10 w-full rounded-[10px] border border-line bg-surface px-3 text-body"
               />
               <p className="mt-1 text-[0.8125rem] text-muted">
                 {others.map((d) => `${d.letter} ${formatGB(d.freeBytes)} free`).join(" · ")}
@@ -150,83 +145,83 @@ function MoveDialog({
   );
 }
 
-const SEGMENTS: { label: string; key: keyof DiskUsage; color: string }[] = [
-  { label: "Installed programs", key: "programs", color: "#5b58dc" },
-  { label: "WSL disks", key: "wslDisks", color: "#8f8dea" },
-  { label: "App data", key: "appData", color: "#c2c0f2" },
-  { label: "Your folders", key: "userFolders", color: "#8e8e98" },
+const SEGMENTS: { label: string; key: keyof DiskUsage; cls: string }[] = [
+  { label: "Installed programs", key: "programs", cls: "bg-data-1" },
+  { label: "WSL disks", key: "wslDisks", cls: "bg-data-2" },
+  { label: "App data", key: "appData", cls: "bg-data-3" },
+  { label: "Your folders", key: "userFolders", cls: "bg-data-4" },
 ];
 
 /** One stacked bar of the measured folders against the drive's used space, then a legend with the biggest item of each. */
-function FillingCard() {
+function Filling({ drive }: { drive: Drive | undefined }) {
   const { data, load } = useSys();
   const du = data.get_disk_usage;
-  const drive = data.get_storage.status === "ok" ? systemDrive(data.get_storage.data.drives) : undefined;
   const used = drive ? drive.totalBytes - drive.freeBytes : 0;
   return (
-    <Card className="flex min-h-0 flex-col">
-      <h2 className="px-4 pt-3.5 pb-2 text-[0.9375rem] font-semibold">What's filling {drive?.letter ?? "C:"}</h2>
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-3">
-        {du.status === "error" ? (
-          <InlineError what="disk usage" onRetry={() => load("get_disk_usage")} />
-        ) : du.data === undefined ? (
-          <div role="status">
-            <p className="text-[0.8125rem] text-muted">Measuring folders. This can take a minute.</p>
-            <LoadingRows rows={4} />
-          </div>
-        ) : (
-          (() => {
-            const d = du.data!;
-            const measured = SEGMENTS.reduce((n, g) => n + sum(d[g.key]), 0);
-            const whole = Math.max(used, measured) || 1;
-            return (
-              <>
-                <div role="img" aria-label="Measured folders against used space" className="flex h-3 overflow-hidden rounded-full bg-subtle">
-                  {SEGMENTS.map((g) => (
-                    <span key={g.key} style={{ width: `${(sum(d[g.key]) / whole) * 100}%`, background: g.color }} />
-                  ))}
-                </div>
-                <ul className="mt-3 space-y-2.5">
-                  {SEGMENTS.map((g) => {
-                    const top = [...d[g.key]].sort((a, b) => b.bytes - a.bytes)[0];
-                    return (
-                      <li key={g.key}>
-                        <div className="flex items-center justify-between gap-2 text-[0.8125rem] font-medium">
-                          <span className="flex items-center gap-2">
-                            <span aria-hidden className="size-2.5 rounded-full" style={{ background: g.color }} />
-                            {g.label}
-                          </span>
-                          <span className="tabular-nums">{formatGB(sum(d[g.key]))}</span>
-                        </div>
-                        <p className="truncate pl-[1.125rem] text-[0.75rem] text-muted" title={top?.displayPath}>
-                          {top ? `Largest: ${top.name}, ${formatGB(top.bytes)}` : "None found"}
-                        </p>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <p className="mt-3 text-[0.75rem] text-muted">Measured folders only. The rest of the used space is Windows and files not listed here.</p>
-              </>
-            );
-          })()
-        )}
-      </div>
-    </Card>
+    <div className="border-t border-line pt-3">
+      <h3 className="text-body font-medium">What's filling {drive?.letter ?? "C:"}</h3>
+      {du.status === "error" ? (
+        <InlineError what="disk usage" onRetry={() => load("get_disk_usage")} />
+      ) : du.data === undefined ? (
+        <div role="status" aria-label="Measuring folders" className="mt-2">
+          <Skeleton className="h-3 w-full rounded-full" />
+          <p className="mt-2 text-secondary text-muted">Measuring folders. This can take a minute.</p>
+        </div>
+      ) : (
+        (() => {
+          const d = du.data!;
+          const measured = SEGMENTS.reduce((n, g) => n + sum(d[g.key]), 0);
+          const whole = Math.max(used, measured) || 1;
+          return (
+            <>
+              <div role="img" aria-label="Measured folders against used space" className="mt-2 flex h-3 overflow-hidden rounded-full bg-subtle">
+                {SEGMENTS.map((g) => (
+                  <span key={g.key} className={g.cls} style={{ width: `${(sum(d[g.key]) / whole) * 100}%` }} />
+                ))}
+              </div>
+              <ul className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-x-4 gap-y-2">
+                {SEGMENTS.map((g) => {
+                  const top = [...d[g.key]].sort((a, b) => b.bytes - a.bytes)[0];
+                  return (
+                    <li key={g.key} className="min-w-0">
+                      <div className="flex items-center justify-between gap-2 text-secondary font-medium">
+                        <span className="flex items-center gap-2">
+                          <span aria-hidden className={cn("size-2.5 rounded-full", g.cls)} />
+                          {g.label}
+                        </span>
+                        <span className="tnum">{formatGB(sum(d[g.key]))}</span>
+                      </div>
+                      <p className="truncate pl-[1.125rem] text-caption text-muted" title={top?.displayPath}>
+                        {top ? `Largest: ${top.name}, ${formatGB(top.bytes)}` : "None found"}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-2 text-caption text-muted">Measured folders only. The rest of the used space is Windows and files not listed here.</p>
+            </>
+          );
+        })()
+      )}
+    </div>
   );
 }
 
 export function StoragePage() {
   const { data, load } = useSys();
   const review = useReview();
+  const store = useFindingsStore();
   const [tab, setTab] = useState<Tab>("clean");
   const [moving, setMoving] = useState<Row | null>(null);
   const caches = data.get_caches;
   const usage = data.get_disk_usage;
   const st = data.get_storage;
   const drive = st.status === "ok" ? systemDrive(st.data.drives) : undefined;
+  const history = value(data.get_history);
 
   const rows = useMemo(
-    () => [...(caches.data ? cacheRows(caches.data) : []), ...(usage.data ? usageRows(usage.data) : [])],
+    () =>
+      [...(caches.data ? cacheRows(caches.data) : []), ...(usage.data ? usageRows(usage.data) : [])].sort((a, b) => b.bytes - a.bytes),
     [caches.data, usage.data],
   );
 
@@ -240,6 +235,10 @@ export function StoragePage() {
   const potential = sum(chosen);
   const visible = rows.filter((r) => inTab(r, tab));
   const count = (t: Tab) => rows.filter((r) => inTab(r, t)).length;
+  const pickable = visible.filter((r) => r.cacheId && !r.locked);
+  const biggestMove = rows.filter((r) => r.wslDistro && !r.locked).sort((a, b) => b.bytes - a.bytes)[0];
+  const lastFreed = history?.find((h) => !h.undone && h.items.some((i) => i.status === "done" && i.freedBytes > 0));
+  const diskResolved = store.byId("disk");
 
   const toggle = (id: string, on: boolean) =>
     setSelected((s) => {
@@ -272,134 +271,173 @@ export function StoragePage() {
     });
   };
 
+  const loadingList = caches.data === undefined && caches.status !== "error";
+  const showNext = tab === "clean" && caches.data !== undefined && visible.length <= 2;
+
   return (
-    <Page
-      title="Storage Cleaner"
-      subtitle="Free up space by clearing caches that refill on their own."
-      aside={
-        <div className="text-right">
-          <div className="text-[1.625rem] leading-tight font-semibold tabular-nums" data-testid="potential">
-            {caches.data ? formatGB(potential) : "-"}
-          </div>
-          <div className="text-[0.8125rem] text-muted">Potential space to free</div>
-        </div>
-      }
-    >
-      <Card className="shrink-0 px-4 py-2.5" data-focus-id="c-drive">
+    <Page title="Storage Cleaner" subtitle="Free up space by clearing caches that refill on their own.">
+      <Card className="flex flex-col gap-3 p-4" data-focus-id="c-drive">
         {st.status === "error" ? (
           <InlineError what="storage info" onRetry={() => load("get_storage")} />
         ) : drive ? (
-          <div className="flex items-center gap-4">
-            <span className="text-[0.875rem] font-medium whitespace-nowrap">{drive.letter}</span>
-            <div className="flex-1">
-              <Progress
-                value={drive.totalBytes ? 1 - drive.freeBytes / drive.totalBytes : 0}
-                tone={drive.freeBytes / drive.totalBytes < 0.15 ? "warning" : "accent"}
-                label={`${drive.letter} used space`}
-              />
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-3">
+            <div className="min-w-[16rem] flex-1">
+              <div className="flex items-baseline justify-between gap-3 text-body">
+                <span className="font-medium">{drive.letter}</span>
+                <span className="tnum text-muted">
+                  {formatGB(drive.freeBytes)} free of {formatGB(drive.totalBytes)}
+                </span>
+              </div>
+              <div className="mt-2">
+                <Progress
+                  value={drive.totalBytes ? 1 - drive.freeBytes / drive.totalBytes : 0}
+                  tone={drive.freeBytes / drive.totalBytes < 0.15 ? "warning" : "accent"}
+                  label={`${drive.letter} used space`}
+                />
+              </div>
+              {(diskResolved?.state === "resolved" || lastFreed) && (
+                <p className="mt-2 flex items-center gap-2 text-secondary text-muted">
+                  {diskResolved?.state === "resolved" && <FindingChip state="resolved" />}
+                  {diskResolved?.state === "resolved" && diskResolved.resolvedEvidence
+                    ? diskResolved.resolvedEvidence
+                    : lastFreed
+                      ? `Last cleanup freed ${formatGB(lastFreed.items.reduce((n, i) => n + (i.status === "done" ? i.freedBytes : 0), 0))}. ${drive.letter} has ${formatGB(drive.freeBytes)} free now.`
+                      : null}
+                </p>
+              )}
             </div>
-            <span className="text-[0.875rem] whitespace-nowrap text-muted">
-              {formatGB(drive.freeBytes)} free of {formatGB(drive.totalBytes)}
-            </span>
+            <div className="text-right">
+              <div className="tnum text-metric font-semibold" data-testid="potential">
+                {caches.data ? formatGB(potential) : "-"}
+              </div>
+              <div className="text-secondary text-muted">can be freed</div>
+            </div>
           </div>
         ) : st.status === "ok" ? (
-          <p className="text-[0.875rem] text-muted">No system drive found.</p>
+          <p className="text-body text-muted">No system drive found.</p>
         ) : (
-          <Skeleton className="h-5 w-full" />
+          <Skeleton className="h-10 w-full" />
         )}
+        <Filling drive={drive} />
       </Card>
 
-      <div className="shrink-0">
-        <Tabs
-          label="Storage categories"
-          value={tab}
-          onChange={setTab}
-          items={[
-            { id: "clean", label: `Safe to clean (${count("clean")})` },
-            { id: "move", label: `Move (${count("move")})` },
-            { id: "files", label: `Yours (${count("files")})` },
-          ]}
-        />
-      </div>
+      <Tabs
+        label="Storage categories"
+        value={tab}
+        onChange={setTab}
+        items={[
+          { id: "clean", label: `Safe to clean (${count("clean")})` },
+          { id: "move", label: `Move (${count("move")})` },
+          { id: "files", label: `Yours (${count("files")})` },
+        ]}
+      />
 
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_18rem] gap-4">
-        <Card className="flex min-h-0 flex-col">
-          <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto" aria-label="Storage items">
-            {caches.status === "error" && (
-              <li>
-                <InlineError what="caches" onRetry={() => load("get_caches")} />
-              </li>
-            )}
-            {visible.map((r) => {
-              const canPick = !!r.cacheId && !r.locked;
-              const inner = (
-                <>
-                  {r.locked === PROTECTED_REASON ? (
-                    <span title={r.locked} className="grid size-[1.125rem] place-items-center text-muted">
-                      <Lock size={15} strokeWidth={ICON_STROKE} aria-label={r.locked} />
-                    </span>
-                  ) : canPick ? (
-                    <Checkbox label={`Select ${r.name}`} checked={selected.has(r.cacheId!)} onChange={(on) => toggle(r.cacheId!, on)} />
-                  ) : (
-                    <span aria-hidden className="size-[1.125rem] shrink-0" />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[0.9375rem] font-medium">{r.name}</div>
-                    <div className="truncate text-[0.8125rem] text-muted" title={r.path}>
-                      {r.locked === PROTECTED_REASON ? r.locked : r.tab === "move" && !r.wslDistro ? "Shown for information. Lagsmith can't move this yet." : TAB_NOTE[r.tab]}
-                    </div>
-                  </div>
-                  <span className="text-[0.9375rem] tabular-nums">{formatGB(r.bytes)}</span>
-                  {r.wslDistro && !r.locked && (
-                    <Button variant="outline" size="sm" onClick={() => setMoving(r)} aria-label={`Move ${r.wslDistro}`}>
-                      Move…
-                    </Button>
-                  )}
-                  {r.cacheId ? (
-                    <Badge tone="success" className="w-16 justify-center">
-                      Safe
-                    </Badge>
-                  ) : !r.wslDistro ? (
-                    <Badge tone="neutral" className="w-16 justify-center">
-                      Yours
-                    </Badge>
-                  ) : null}
-                </>
-              );
-              const cls = "flex min-h-[3.25rem] items-center gap-3 px-4 py-2";
-              return (
-                <li key={r.key} data-testid={`row-${r.key}`}>
-                  {/* The label makes the whole row the click target for the 18 px checkbox. */}
-                  {canPick ? <label className={cn(cls, "cursor-pointer hover:bg-subtle")}>{inner}</label> : <div className={cls}>{inner}</div>}
-                </li>
-              );
-            })}
-            {caches.data === undefined && caches.status !== "error" && (
-              <li>
-                <LoadingRows rows={4} />
-              </li>
-            )}
-            {tab !== "clean" && usage.data === undefined && usage.status !== "error" && (
-              <li className="px-4 py-2.5 text-[0.8125rem] text-muted" role="status">
-                Measuring folders…
-              </li>
-            )}
-            {caches.data !== undefined && visible.length === 0 && (tab === "clean" ? true : usage.data !== undefined) && (
-              <li>
-                <Empty>Nothing in this category.</Empty>
-              </li>
-            )}
-          </ul>
-          <div className="flex items-center justify-between gap-3 border-t border-line px-4 py-2.5">
-            <span className="text-[0.875rem] text-muted">{chosen.length} selected</span>
-            <Button onClick={openReview} disabled={chosen.length === 0}>
-              {chosen.length === 1 ? "Review 1 item" : chosen.length === 0 ? "Review items" : `Review ${chosen.length} items`}
-              <ArrowRight size={16} strokeWidth={ICON_STROKE} aria-hidden />
-            </Button>
+      <Card>
+        {tab === "clean" && pickable.length > 0 && (
+          <div className="flex min-h-11 items-center justify-between gap-3 border-b border-line px-4 py-1.5">
+            <span className="tnum text-body text-muted">{chosen.length} selected</span>
+            <div className="flex gap-1">
+              <Button variant="ghost" size="sm" onClick={() => setSelected(new Set(pickable.map((r) => r.cacheId!)))}>
+                Select all
+              </Button>
+              <Button variant="ghost" size="sm" disabled={chosen.length === 0} onClick={() => setSelected(new Set())}>
+                Clear
+              </Button>
+            </div>
           </div>
+        )}
+        <ul className="divide-y divide-line" aria-label="Storage items" data-focus-id="storage-list">
+          {caches.status === "error" && (
+            <li>
+              <InlineError what="caches" onRetry={() => load("get_caches")} />
+            </li>
+          )}
+          {visible.map((r) => {
+            const canPick = !!r.cacheId && !r.locked;
+            const inner = (
+              <>
+                {r.locked === PROTECTED_REASON ? (
+                  <span title={r.locked} className="grid size-[1.125rem] place-items-center text-muted">
+                    <LockClosedRegular fontSize={16} aria-label={r.locked} />
+                  </span>
+                ) : canPick ? (
+                  <Checkbox label={`Select ${r.name}`} checked={selected.has(r.cacheId!)} onChange={(on) => toggle(r.cacheId!, on)} />
+                ) : null}
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-card font-medium">{r.name}</div>
+                  <div className="truncate text-secondary text-muted" title={r.path}>
+                    {r.locked === PROTECTED_REASON
+                      ? r.locked
+                      : r.tab === "move" && !r.wslDistro
+                        ? "Shown for information. Lagsmith can't move this yet."
+                        : r.tab === "files"
+                          ? "Your files. Lagsmith never cleans these."
+                          : r.path}
+                  </div>
+                </div>
+                <span className="tnum text-card">{formatGB(r.bytes)}</span>
+                {r.wslDistro && !r.locked && (
+                  <Button variant="outline" size="sm" onClick={() => setMoving(r)} aria-label={`Move ${r.wslDistro}`}>
+                    Move…
+                  </Button>
+                )}
+                <Badge tone={r.cacheId ? "success" : "neutral"} className="w-16 justify-center">
+                  {r.cacheId ? "Safe" : r.tab === "move" ? "Move" : "Yours"}
+                </Badge>
+              </>
+            );
+            const cls = "flex min-h-14 items-center gap-3 px-4 py-3";
+            return (
+              <li key={r.key} data-testid={`row-${r.key}`}>
+                {/* The label makes the whole row the click target for the 18 px checkbox. */}
+                {canPick ? <label className={cn(cls, "cursor-pointer hover:bg-subtle")}>{inner}</label> : <div className={cls}>{inner}</div>}
+              </li>
+            );
+          })}
+          {loadingList && (
+            <li>
+              <LoadingRows rows={4} />
+            </li>
+          )}
+          {tab !== "clean" && usage.data === undefined && usage.status !== "error" && (
+            <li className="px-4 py-3 text-secondary text-muted" role="status">
+              Measuring folders…
+            </li>
+          )}
+          {caches.data !== undefined && visible.length === 0 && (tab === "clean" ? true : usage.data !== undefined) && (
+            <li className="flex min-h-14 items-center px-4 py-3 text-body text-muted">
+              {tab === "clean" ? "Nothing to clean right now." : "Nothing in this category."}
+            </li>
+          )}
+        </ul>
+      </Card>
+
+      {showNext && (
+        <Card className="flex flex-wrap items-center justify-between gap-3 px-4 py-3" data-testid="storage-next">
+          <p className="min-w-0 text-body text-muted">
+            {visible.length > 0 ? "Nothing else is safe to clean. " : ""}
+            {biggestMove
+              ? `The biggest item on ${drive?.letter ?? "C:"} is ${biggestMove.name}, ${formatGB(biggestMove.bytes)}, which can move to another drive.`
+              : drive
+                ? `${drive.letter} has ${formatGB(drive.freeBytes)} free.`
+                : ""}
+          </p>
+          {biggestMove && (
+            <Button variant="outline" size="sm" onClick={() => setTab("move")}>
+              Move it
+            </Button>
+          )}
         </Card>
-        <FillingCard />
-      </div>
+      )}
+
+      {chosen.length > 0 && tab === "clean" && (
+        <ActionBar summary={`${chosen.length} selected, ${formatGB(potential)}`}>
+          <Button variant="ghost" onClick={() => setSelected(new Set())}>
+            Clear
+          </Button>
+          <Button onClick={openReview}>{chosen.length === 1 ? "Review 1 item" : `Review ${chosen.length} items`}</Button>
+        </ActionBar>
+      )}
       <MoveDialog row={moving} drives={st.status === "ok" ? st.data.drives : []} onClose={() => setMoving(null)} onReview={reviewMove} />
     </Page>
   );

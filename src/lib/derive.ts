@@ -1,4 +1,4 @@
-import type { AntiCheat, Commands, Crash, Drive, Gpu, GpuAppPreference, Hardware, Power, Stability, StartupApp, SystemState } from "../types";
+import type { AntiCheat, Commands, Crash, Drive, FindingEvidence, FindingId, Gpu, GpuAppPreference, Hardware, Power, ScanReport, Stability, StartupApp, SystemState } from "../types";
 import { hasRiotGame, valorantRequirements, VALORANT_NOTE } from "./requirements";
 import type { Page } from "../pages/nav";
 import { formatGB, formatRam, isoDay, plural } from "./format";
@@ -78,7 +78,7 @@ export function hasDisplayDriverUpdate(u: Commands["check_driver_updates"]): boo
 export type Severity = "critical" | "warning" | "info";
 
 export interface Finding {
-  id: string;
+  id: FindingId;
   severity: Severity;
   title: string;
   body: string;
@@ -156,7 +156,7 @@ export function deriveFindings(d: Partial8, now = new Date()): Finding[] {
       severity: "warning",
       title: "Power mode is set to Best power efficiency",
       body: "Windows is limiting performance even though you're plugged in. Switch to Best performance before gaming.",
-      evidence: "",
+      evidence: "Plugged in on Best power efficiency",
       source: "Windows power settings",
       action: { label: "Fix in Gaming Mode", page: "gaming", focus: "power-mode" },
     });
@@ -264,4 +264,73 @@ export const WORN_BATTERY = 0.5;
 export function batteryHealth(p: Power): number | null {
   if (p.batteryFullWh === null || p.batteryDesignWh === null || p.batteryDesignWh <= 0) return null;
   return p.batteryFullWh / p.batteryDesignWh;
+}
+
+/** Name, owning page and button for every finding id, so a Resolved row can link where the open one did. */
+export const FINDING_META: Record<FindingId, { title: string; action?: { label: string; page: Page; focus?: string } }> = {
+  crashes: { title: "Recent blue screens", action: { label: "See crash history", page: "crash", focus: "crash-latest" } },
+  "valorant-req": { title: "VALORANT requirements", action: { label: "Check requirements", page: "gaming", focus: "valorant" } },
+  disk: { title: "Low disk space", action: { label: "Open Storage Cleaner", page: "storage", focus: "c-drive" } },
+  "power-efficiency": { title: "Power mode on efficiency while plugged in", action: { label: "Open Gaming Mode", page: "gaming", focus: "power-mode" } },
+  "gpu-pref": { title: "App set to power-saving graphics", action: { label: "Open Gaming Mode", page: "gaming", focus: "gpu-pref" } },
+  ram: { title: "Single channel memory", action: { label: "See Hardware", page: "hardware", focus: "ram-tip" } },
+  startup: { title: "Many apps start with Windows", action: { label: "Open Startup Manager", page: "startup", focus: "startup-list" } },
+  "battery-worn": { title: "Worn battery", action: { label: "See battery", page: "hardware", focus: "battery" } },
+  hvci: { title: "Memory Integrity" },
+};
+
+export type FindingInputs = Partial8;
+
+const POWER_LABEL: Record<Power["mode"], string> = {
+  best_performance: "Best performance",
+  balanced: "Balanced",
+  best_efficiency: "Best power efficiency",
+  unknown: "unknown",
+};
+
+/** "Nov 27", the day of a crash, for the "No blue screen since" line. */
+function crashDay(c: Crash): string {
+  return new Date(c.time).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+/**
+ * What one scan tells the findings store (spec 10). `open` is every finding present now. `clear` lists a
+ * finding only when its source data was read successfully and the condition is absent, so a failed read
+ * never resolves anything. Memory Integrity never resolves.
+ */
+export function buildScanReport(d: Partial8, now = new Date()): ScanReport {
+  const open: FindingEvidence[] = deriveFindings(d, now).map((f) => ({
+    id: f.id,
+    evidence: (f.evidence || f.title).slice(0, 300),
+  }));
+  const isOpen = (id: FindingId) => open.some((o) => o.id === id);
+  const clear: FindingEvidence[] = [];
+  const add = (id: FindingId, evidence: string) => {
+    if (!isOpen(id)) clear.push({ id, evidence: evidence.slice(0, 300) });
+  };
+
+  if (d.stability) {
+    const last = latestCrash(d.stability);
+    add("crashes", last ? `No blue screen since ${crashDay(last)}` : "No blue screens in the last 30 days");
+  }
+  const c = d.storage ? systemDrive(d.storage.drives) : undefined;
+  if (c) add("disk", `${formatGB(c.freeBytes)} free of ${formatGB(c.totalBytes)}`);
+  if (d.system) {
+    add("power-efficiency", `Power mode is ${POWER_LABEL[d.system.power.mode]}`);
+    const health = batteryHealth(d.system.power);
+    if (health !== null) add("battery-worn", `Battery holds ${Math.round(health * 100)}% of its original charge`);
+  }
+  if (d.hardware && d.gpuPreferences && hasDualGpu(d.hardware)) add("gpu-pref", "No app is set to power-saving graphics");
+  if (d.hardware && d.hardware.ramSticks > 0) add("ram", channelLabel(d.hardware));
+  if (d.startup) add("startup", `${plural(enabledStartup(d.startup), "app", "apps")} on at startup`);
+  if (d.system && d.anticheat && hasRiotGame(d.anticheat)) {
+    const r = valorantRequirements(d.system);
+    if (!r.failing) add("valorant-req", `Secure Boot ${r.secureBoot.label}, TPM ${r.tpm.label}`);
+  }
+  return { open, clear };
+}
+
+/** A game or its anti-cheat session is running (service state only, no process is opened). vgk is a boot driver and always runs, so it does not count. */
+export function gameSessionRunning(ac: AntiCheat[] | undefined): boolean {
+  return !!ac?.some((a) => a.state === "running" && !/^vgk$/i.test(a.service));
 }

@@ -1,15 +1,10 @@
 import { useSyncExternalStore } from "react";
-import { invoke } from "@tauri-apps/api/core";
-import { inTauri } from "./api";
+import { act, call, errorMessage, inTauri } from "./api";
 
-/** Mirrors the backend `get_settings` / `set_settings` shape. */
-export type ThemePref = "light" | "dark" | "system";
-export interface AppSettings {
-  theme: ThemePref;
-  sidebarCollapsed: boolean;
-  startWithWindows: boolean;
-  autoClean: { enabled: boolean; thresholdPercent: number };
-}
+import type { Settings, ThemeSetting } from "../types";
+
+export type ThemePref = ThemeSetting;
+export type AppSettings = Settings;
 /** UI-only tri-state (spec 3.1). The backend stores only a bool, so "collapsed" maps to true and the rest to false. */
 export type SidebarPref = "auto" | "expanded" | "collapsed";
 
@@ -66,23 +61,31 @@ export function applyTheme(t: ThemePref) {
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
 }
 
-function persist(next: AppSettings, sidebar: SidebarPref) {
+/** Saves locally (theme-init and the sidebar tri-state read it) and through set_settings. Resolves to an error text or null. */
+async function persist(next: AppSettings, sidebar: SidebarPref): Promise<string | null> {
   safe(() => {
     localStorage.setItem(LS, JSON.stringify(next));
     localStorage.setItem(LS_THEME, next.theme);
     localStorage.setItem(LS_SIDEBAR, sidebar);
   }, undefined);
-  if (inTauri) invoke("set_settings", { settings: next }).catch(() => {});
+  try {
+    const stored = await act("set_settings", { settings: next });
+    // The backend reads the Run key back, so what it returns is what Windows will do.
+    if (stored.startWithWindows !== next.startWithWindows || stored.autoClean.enabled !== next.autoClean.enabled) {
+      state = { ...state, settings: { ...state.settings, ...stored, theme: state.settings.theme } };
+      emit();
+    }
+    return null;
+  } catch (e) {
+    return errorMessage(e);
+  }
 }
 
-/**
- * Local typed wrapper: get_settings / set_settings are not in api.ts / types.ts yet. Outside Tauri the
- * localStorage copy is the store. Call once at startup.
- */
+/** Reads get_settings in the app. Outside Tauri the localStorage copy is the store. Call once at startup. */
 export async function loadSettings() {
   if (inTauri) {
     try {
-      const s = await invoke<AppSettings>("get_settings");
+      const s = await call("get_settings");
       const sidebarLocal = readSidebar(readLocal());
       const merged: AppSettings = { ...DEFAULT_SETTINGS, ...s, autoClean: { ...DEFAULT_SETTINGS.autoClean, ...s.autoClean } };
       // Backend owns the values; keep an explicit "expanded" choice that the bool cannot express.
@@ -103,19 +106,28 @@ export async function loadSettings() {
   emit();
 }
 
-export function updateSettings(patch: Partial<AppSettings>) {
-  const settings = { ...state.settings, ...patch };
+/** Applies at once. If the backend refuses (for example Start with Windows from a dev build), the change is rolled back and the error text is returned. */
+export async function updateSettings(patch: Partial<AppSettings>): Promise<string | null> {
+  const before = state.settings;
+  const settings = { ...before, ...patch };
   if (patch.theme) applyTheme(patch.theme);
   state = { ...state, settings };
-  persist(settings, state.sidebar);
   emit();
+  const err = await persist(settings, state.sidebar);
+  if (err) {
+    state = { ...state, settings: before };
+    if (patch.theme) applyTheme(before.theme);
+    safe(() => localStorage.setItem(LS, JSON.stringify(before)), undefined);
+    emit();
+  }
+  return err;
 }
 
 export function setSidebarPref(sidebar: SidebarPref) {
   const settings = { ...state.settings, sidebarCollapsed: sidebar === "collapsed" };
   state = { ...state, settings, sidebar };
-  persist(settings, sidebar);
   emit();
+  void persist(settings, sidebar);
 }
 
 function subscribe(l: () => void) {

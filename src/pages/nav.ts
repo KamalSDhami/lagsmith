@@ -102,18 +102,16 @@ export function pageLabel(p: Page): string {
  */
 export const PAGE_LAYOUT: Record<Page, "fit" | "flow"> = {
   dashboard: "fit",
-  scan: "fit",
-  crash: "fit",
-  hardware: "fit",
-  memory: "fit",
-  storage: "fit",
-  startup: "fit",
-  gaming: "fit",
-  debloat: "fit",
-  repair: "fit",
-  history: "fit",
+  scan: "flow",
+  crash: "flow",
+  hardware: "flow",
+  memory: "flow",
+  storage: "flow",
+  startup: "flow",
+  gaming: "flow",
+  debloat: "flow",
+  repair: "flow",
+  history: "flow",
   settings: "flow",
 };
 
-/** Legacy stroke width for the old Lucide icons that pages still use. Fluent icons ignore it. */
-export const ICON_STROKE = 1.75;

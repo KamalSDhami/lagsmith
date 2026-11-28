@@ -23,13 +23,16 @@ import { DebloatPage } from "./pages/DebloatPage";
 import { PAGE_LAYOUT, type Page } from "./pages/nav";
 import { NavContext, type Go } from "./lib/navContext";
 import { SysContext, useSystemData, value, type Cmd } from "./lib/useSystemData";
-import { greeting } from "./lib/format";
+import { greeting, formatAgo, plural } from "./lib/format";
+import { FindingsContext, useFindings } from "./lib/findings";
+import { deriveFindings } from "./lib/derive";
 
 /** Commands a page loads on first visit (the rest load at start). */
 const PAGE_NEEDS: Partial<Record<Page, Cmd[]>> = {
   crash: ["list_crash_dumps"],
+  hardware: ["get_disk_usage"],
   memory: ["get_memory"],
-  storage: ["get_caches", "get_disk_usage"],
+  storage: ["get_caches", "get_disk_usage", "get_history"],
   history: ["get_history"],
   debloat: ["get_store_apps"],
 };
@@ -41,6 +44,7 @@ export default function App() {
   const firstRender = useRef(true);
   const sys = useSystemData();
   const { data, load, ensure, scan, runScan } = sys;
+  const findingsStore = useFindings(data, scan);
   const main = useRef<HTMLElement>(null);
 
   const hw = value(data.get_hardware);
@@ -84,10 +88,19 @@ export default function App() {
     go("scan");
   };
   const open = (p: Page, focus?: string) => go(p, focus, "dashboard");
+  const ok = <T,>(l: { status: string; data?: T }) => (l.status === "ok" ? l.data : undefined);
+  const dashFindings = deriveFindings({
+    stability: ok(data.get_stability), storage: ok(data.get_storage), hardware: ok(data.get_hardware), startup: ok(data.get_startup),
+    security: ok(data.get_security), system: ok(data.get_system), anticheat: ok(data.get_anticheat), gpuPreferences: ok(data.get_gpu_preferences),
+  });
+  const dashSubtitle = scan?.finishedAt
+    ? `Last scan ${formatAgo(scan.finishedAt)}, ${plural(dashFindings.length, "finding", "findings")}`
+    : "Not scanned yet. Scan to read this PC in one pass.";
   const scanning = !!scan && !scan.finishedAt && !scan.cancelled;
 
   return (
     <SysContext.Provider value={sys}>
+      <FindingsContext.Provider value={findingsStore}>
       <NavContext.Provider value={{ from: target.from, go, layout }}>
       <ReviewProvider>
         <CloseGuard />
@@ -111,12 +124,12 @@ export default function App() {
             dots={dots}
           />
           <main ref={main} id="main" className="min-w-0 flex-1 overflow-y-auto">
-            <div className={`mx-auto flex max-w-[1200px] flex-col px-6 ${layout === "fit" ? "h-full pt-4 pb-3" : "min-h-full pt-5 pb-5"}`}>
+            <div className={`mx-auto flex max-w-[1200px] flex-col px-6 ${layout === "fit" ? "h-full pt-5 pb-5" : "min-h-full pt-5 pb-5"}`}>
               {page === "dashboard" && (
                 <div className="flex flex-col gap-4">
                   <TopBar
                     title={userName ? `${greeting()}, ${userName}` : greeting()}
-                    subtitle="Check your system health and see what is slowing it down for gaming."
+                    subtitle={dashSubtitle}
                   />
                   <ScanHero onScan={startScan} scanning={scanning} finishedAt={scan?.finishedAt ?? null} />
                   <StatCards data={data} retry={load} onOpen={open} />
@@ -140,6 +153,7 @@ export default function App() {
         </div>
       </ReviewProvider>
       </NavContext.Provider>
+    </FindingsContext.Provider>
     </SysContext.Provider>
   );
 }

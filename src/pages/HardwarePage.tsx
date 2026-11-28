@@ -1,75 +1,98 @@
-import type { ReactNode } from "react";
-import { Battery, Cpu, HardDrive, MemoryStick, Monitor, MonitorCog, type LucideIcon } from "lucide-react";
-import type { Gpu } from "../types";
-import { useSys, type Cmd } from "../lib/useSystemData";
+import { useState, type ReactNode } from "react";
+import {
+  ArrowRightRegular,
+  Battery10Regular,
+  CopyRegular,
+  DesktopRegular,
+  DeveloperBoardRegular,
+  HardDriveRegular,
+  RamRegular,
+  type FluentIcon,
+} from "@fluentui/react-icons";
+import type { DiskUsage, Gpu } from "../types";
+import { useSys, value, type Cmd } from "../lib/useSystemData";
 import { Page } from "../components/Page";
 import { Button } from "../components/ui/button";
 import { useNav } from "../lib/navContext";
 import { Card } from "../components/ui/card";
 import { Progress } from "../components/ui/progress";
-import { Show } from "../components/Show";
 import { Skeleton } from "../components/ui/skeleton";
-import { WORN_BATTERY, batteryHealth, channelLabel, needsRamUpgradeTip, primaryGpu, realGpus } from "../lib/derive";
 import { Badge } from "../components/ui/badge";
+import { Tooltip } from "../components/ui/tooltip";
+import {
+  LOW_DISK_RATIO,
+  WORN_BATTERY,
+  batteryHealth,
+  channelLabel,
+  freeRatio,
+  hasDisplayDriverUpdate,
+  hasDualGpu,
+  needsRamUpgradeTip,
+  primaryGpu,
+  realGpus,
+  systemDrive,
+} from "../lib/derive";
 import { formatGB, formatRam, plural, shortGpuName } from "../lib/format";
-import { ICON_STROKE } from "./nav";
 
-function HwCard({
+/** Same slots in every tile (spec E1): head, value, sub, visual, footer. A slot may hold a quiet "no data" line. */
+function Tile({
   icon: Icon,
   title,
   focusId,
   load,
   what,
   cmd,
-  children,
+  value: big,
+  bigTitle,
+  sub,
+  visual,
+  footer,
 }: {
-  icon: LucideIcon;
+  icon: FluentIcon;
   title: string;
   focusId?: string;
   load: { status: string };
   what: string;
   cmd: Cmd;
-  children: ReactNode;
+  value?: ReactNode;
+  bigTitle?: string;
+  sub?: ReactNode;
+  visual?: ReactNode;
+  footer?: ReactNode;
 }) {
   const { load: reload } = useSys();
   return (
-    <Card className="p-4" data-focus-id={focusId}>
+    <Card className="flex flex-col p-4" data-focus-id={focusId}>
       <div className="flex items-center gap-2.5">
-        <span className="grid size-8 place-items-center rounded-lg bg-tile text-tile-ink">
-          <Icon size={17} strokeWidth={ICON_STROKE} aria-hidden />
+        <span className="grid size-8 place-items-center rounded-[10px] bg-tile text-tile-ink">
+          <Icon fontSize={20} aria-hidden />
         </span>
-        <h2 className="text-[0.9375rem] font-medium">{title}</h2>
+        <h2 className="text-card font-semibold">{title}</h2>
       </div>
-      <div className="mt-2.5 min-h-[3.25rem]">
-        {load.status === "error" ? (
-          <div className="text-[0.875rem]" role="alert">
-            <p className="text-muted">Couldn't read {what}</p>
-            <button onClick={() => reload(cmd)} className="font-medium text-accent hover:underline">
-              Try again
-            </button>
+      {load.status === "error" ? (
+        <div className="mt-3 text-body" role="alert">
+          <p className="text-muted">Couldn't read {what}</p>
+          <button onClick={() => reload(cmd)} className="font-medium text-accent hover:underline">
+            Try again
+          </button>
+        </div>
+      ) : load.status === "ok" ? (
+        <>
+          <div title={bigTitle} className="mt-3 truncate text-metric font-semibold tracking-tight">
+            {big}
           </div>
-        ) : load.status === "ok" ? (
-          children
-        ) : (
-          <div aria-hidden>
-            <Skeleton className="h-6 w-3/4" />
-            <Skeleton className="mt-2 h-4 w-1/2" />
-          </div>
-        )}
-      </div>
+          <div className="mt-0.5 text-body text-muted">{sub}</div>
+          {visual && <div className="mt-3">{visual}</div>}
+          <div className="mt-auto flex min-h-8 items-center pt-3">{footer}</div>
+        </>
+      ) : (
+        <div aria-hidden className="mt-3">
+          <Skeleton className="h-7 w-3/4" />
+          <Skeleton className="mt-2 h-4 w-1/2" />
+        </div>
+      )}
     </Card>
   );
-}
-
-function Big({ children, title }: { children: ReactNode; title?: string }) {
-  return (
-    <div title={title} className="truncate text-[1.125rem] font-semibold tracking-tight">
-      {children}
-    </div>
-  );
-}
-function Sub({ children }: { children: ReactNode }) {
-  return <div className="mt-0.5 truncate text-[0.875rem] text-muted">{children}</div>;
 }
 
 function gpuRole(g: Gpu) {
@@ -86,9 +109,36 @@ function shortCpu(name: string) {
     .trim();
 }
 
+const SEGMENTS: { key: keyof DiskUsage; label: string; cls: string }[] = [
+  { key: "programs", label: "Programs", cls: "bg-data-1" },
+  { key: "wslDisks", label: "WSL disks", cls: "bg-data-2" },
+  { key: "appData", label: "App data", cls: "bg-data-3" },
+  { key: "userFolders", label: "Your folders", cls: "bg-data-4" },
+];
+
+function MiniBreakdown({ u }: { u: DiskUsage }) {
+  const parts = SEGMENTS.map((s) => ({ ...s, bytes: u[s.key].reduce((n, i) => n + i.bytes, 0) }));
+  const total = parts.reduce((n, p) => n + p.bytes, 0);
+  if (total <= 0) return null;
+  const big = [...parts].sort((a, b) => b.bytes - a.bytes)[0];
+  return (
+    <div>
+      <div className="flex h-2 overflow-hidden rounded-full bg-subtle" role="img" aria-label="What fills the system drive">
+        {parts.map((p) => (
+          <div key={p.key} className={p.cls} style={{ width: `${(p.bytes / total) * 100}%` }} />
+        ))}
+      </div>
+      <p className="mt-1 text-caption text-muted">
+        Biggest: {big.label}, {formatGB(big.bytes)}
+      </p>
+    </div>
+  );
+}
+
 export function HardwarePage() {
   const { data, load } = useSys();
   const { go } = useNav();
+  const [copied, setCopied] = useState<"idle" | "ok" | "fail">("idle");
   const hw = data.get_hardware;
   const st = data.get_storage;
   const sy = data.get_system;
@@ -97,191 +147,261 @@ export function HardwarePage() {
   const sys = sy.status === "ok" ? sy.data : undefined;
   const gpu = h ? primaryGpu(h) : undefined;
   const p = sys?.power;
+  const drivers = data.check_driver_updates;
+  const usage = value(data.get_disk_usage);
+  const prefs = value(data.get_gpu_preferences);
+  const gpuPrefWarn = !!h && hasDualGpu(h) && !!prefs?.some((x) => x.preference === "power_saving");
+  const c = systemDrive(drives);
+  const showBattery = !(sy.status === "ok" && p && p.hasBattery === false);
+
+  const copy = async () => {
+    if (!h) return;
+    const lines = [
+      `Device: ${h.device}`,
+      `OS: ${h.os}`,
+      `CPU: ${h.cpu} (${h.cpuCores} cores, ${h.cpuThreads} threads)`,
+      `RAM: ${formatRam(h.ramBytes)}${h.ramSpeedMhz > 0 ? ` ${h.ramSpeedMhz} MHz` : ""}, ${channelLabel(h)}`,
+      ...realGpus(h).map((g) => `GPU: ${g.name}, driver ${g.driverVersion}`),
+      `BIOS: ${h.biosVersion || "unknown"}`,
+    ];
+    try {
+      await navigator.clipboard.writeText(lines.join("\n"));
+      setCopied("ok");
+    } catch {
+      setCopied("fail");
+    }
+    window.setTimeout(() => setCopied("idle"), 2500);
+  };
 
   return (
-    <Page title="Hardware" subtitle="Your system details, read from Windows.">
-      <div className="grid shrink-0 grid-cols-3 gap-4">
-        <HwCard icon={Cpu} title="CPU" load={hw} what="hardware info" cmd="get_hardware">
-          {h && (
-            <>
-              <Big title={h.cpu}>{shortCpu(h.cpu)}</Big>
-              <Sub>
-                {plural(h.cpuCores, "core", "cores")} · {plural(h.cpuThreads, "thread", "threads")}
-              </Sub>
-            </>
-          )}
-        </HwCard>
-        <HwCard icon={Monitor} title="Graphics" load={hw} what="hardware info" cmd="get_hardware">
-          {h &&
-            (gpu ? (
-              <>
-                <Big title={gpu.name}>{shortGpuName(gpu.name)}</Big>
-                <Sub>Driver {gpu.driverVersion}</Sub>
-              </>
-            ) : (
-              <Sub>No graphics adapter found</Sub>
-            ))}
-        </HwCard>
-        <HwCard icon={MemoryStick} title="Memory" load={hw} what="hardware info" cmd="get_hardware">
-          {h && (
-            <>
-              <Big>
-                {formatRam(h.ramBytes)}
-                {h.ramSpeedMhz > 0 && <span className="text-[0.875rem] font-normal text-muted"> · {h.ramSpeedMhz} MHz</span>}
-              </Big>
-              <Sub>
-                {h.ramSticks > 0 ? `${plural(h.ramSticks, "stick", "sticks")} of ${h.ramSlots} slots · ` : ""}
-                {channelLabel(h)}
-              </Sub>
-            </>
-          )}
-        </HwCard>
-        <HwCard icon={HardDrive} title="Storage" load={st} what="storage info" cmd="get_storage">
-          {drives.length === 0 ? (
-            <Sub>No drives found</Sub>
-          ) : (
-            <ul className="space-y-1.5">
-              {drives.map((d) => {
-                const used = d.totalBytes > 0 ? 1 - d.freeBytes / d.totalBytes : 0;
-                return (
-                  <li key={d.letter}>
-                    <div className="flex justify-between text-[0.875rem]">
-                      <span className="font-medium whitespace-nowrap">
-                        {d.letter} {formatGB(d.totalBytes)}
-                      </span>
-                      <span className="text-muted">
-                        {formatGB(d.freeBytes)} free · {Math.round(used * 100)}% used
-                      </span>
-                    </div>
-                    <div className="mt-1">
-                      <Progress value={used} tone={used > 0.85 ? "warning" : "accent"} label={`${d.letter} used space`} />
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </HwCard>
-        <HwCard icon={Battery} title="Battery" focusId="battery" load={sy} what="power info" cmd="get_system">
-          {p &&
-            (() => {
-              const state = p.onBattery ? "On battery" : "Plugged in";
-              const health = batteryHealth(p);
-              return (
-                <>
-                  <Big>
-                    {p.batteryPercent !== null ? `${p.batteryPercent}% (${state})` : health !== null ? state : "No battery data"}
-                  </Big>
-                  {health !== null ? (
-                    <div className="mt-0.5 flex items-center gap-2 text-[0.875rem] text-muted">
-                      <span className="truncate">
-                        {p.batteryFullWh} of {p.batteryDesignWh} Wh design
-                      </span>
-                      <Badge tone={health < WORN_BATTERY ? "warning" : "neutral"} className="h-6 px-2">
-                        Health {Math.round(health * 100)}%
-                      </Badge>
-                    </div>
-                  ) : (
-                    <Sub>
-                      {p.batteryPercent === null ? `${state} · ` : ""}
-                      {p.plan} plan
-                    </Sub>
-                  )}
-                </>
-              );
-            })()}
-        </HwCard>
-        <HwCard icon={MonitorCog} title="System" load={hw} what="hardware info" cmd="get_hardware">
-          {h && (
-            <>
-              <Big title={h.os}>{h.os.replace(/^Microsoft\s+/i, "")}</Big>
-              <Sub>
-                {h.device} · BIOS {h.biosVersion || "unknown"}
-              </Sub>
-            </>
-          )}
-        </HwCard>
-      </div>
-
-      <div className="grid min-h-0 flex-1 grid-cols-3 items-start gap-4">
-        <Card className="p-4" data-focus-id="ram-tip">
-          <h2 className="text-[0.9375rem] font-semibold">Memory upgrade tip</h2>
-          {h ? (
-            needsRamUpgradeTip(h) ? (
-              <>
-              <div className="mt-2 flex gap-3">
-                <p className="text-[0.875rem] leading-relaxed text-muted">
-                  You're using a single {formatRam(h.ramBytes)} stick
-                  {h.ramSlots > h.ramSticks ? ` with ${plural(h.ramSlots - h.ramSticks, "slot", "slots")} free` : ""}. Adding a matching stick
-                  enables dual channel, which gives your integrated graphics more memory bandwidth.
-                </p>
-              </div>
-              <Button variant="outline" size="sm" className="mt-3" onClick={() => go("memory", undefined, "hardware")}>
-                See memory details
-              </Button>
-              </>
-            ) : (
-              <p className="mt-2 text-[0.875rem] text-muted">
-                {h.ramSticks === 0
-                  ? "Lagsmith couldn't read how many memory sticks are installed."
-                  : "No memory upgrade tip for this PC."}
-              </p>
+    <Page
+      title="Hardware"
+      subtitle="Your system details, read from Windows."
+      aside={
+        <Button variant="outline" onClick={copy} disabled={!h}>
+          <CopyRegular fontSize={16} aria-hidden />
+          <span aria-live="polite">{copied === "ok" ? "Copied" : copied === "fail" ? "Couldn't copy" : "Copy system info"}</span>
+        </Button>
+      }
+    >
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] gap-4">
+        <Tile
+          icon={DeveloperBoardRegular}
+          title="CPU"
+          load={hw}
+          what="hardware info"
+          cmd="get_hardware"
+          value={h && shortCpu(h.cpu)}
+          bigTitle={h?.cpu}
+          sub={h && `${plural(h.cpuCores, "core", "cores")}, ${plural(h.cpuThreads, "thread", "threads")}`}
+        />
+        <Tile
+          icon={DesktopRegular}
+          title="System"
+          load={hw}
+          what="hardware info"
+          cmd="get_hardware"
+          value={h && h.os.replace(/^Microsoft\s+/i, "")}
+          bigTitle={h?.os}
+          sub={
+            h && (
+              <span className="flex min-w-0 gap-1">
+                <span className="truncate">{h.device}, BIOS</span>
+                <Tooltip label={h.biosVersion || "unknown"} side="top">
+                  <span tabIndex={0} className="truncate">
+                    {(h.biosVersion || "unknown").split(/[\s(]/)[0]}
+                  </span>
+                </Tooltip>
+              </span>
             )
-          ) : (
-            <Skeleton className="mt-2 h-12 w-full" />
-          )}
-        </Card>
-
-        <Card className="p-4">
-          <h2 className="text-[0.9375rem] font-semibold">Page file</h2>
-          <Show load={sy} what="page file info" onRetry={() => load("get_system")}>
-            {(s) =>
-              s.pageFile ? (
-                <dl className="mt-2 grid grid-cols-2 gap-y-1.5 text-[0.875rem]">
-                  <dt className="text-muted">Size</dt>
-                  <dd>{s.pageFile.autoManaged ? "Managed by Windows" : "Set manually"}</dd>
-                  <dt className="text-muted">Allocated</dt>
-                  <dd className="tabular-nums">{formatGB(s.pageFile.allocatedBytes)}</dd>
-                  <dt className="text-muted">In use</dt>
-                  <dd className="tabular-nums">{formatGB(s.pageFile.usedBytes)}</dd>
-                  <dt className="text-muted">Peak</dt>
-                  <dd className="tabular-nums">{formatGB(s.pageFile.peakBytes)}</dd>
-                </dl>
-              ) : (
-                <p className="mt-2 text-[0.875rem] text-muted">No page file is configured.</p>
+          }
+        />
+        {showBattery && (
+          <Tile
+            icon={Battery10Regular}
+            title="Battery"
+            focusId="battery"
+            load={sy}
+            what="power info"
+            cmd="get_system"
+            value={p && (p.batteryPercent !== null ? `${p.batteryPercent}%` : batteryHealth(p) !== null ? (p.onBattery ? "On battery" : "Plugged in") : "No data")}
+            sub={
+              p &&
+              (batteryHealth(p) !== null || p.batteryPercent !== null
+                ? `${p.onBattery ? "On battery" : "Plugged in"}, ${p.plan} plan`
+                : "Battery details aren't available on this PC")
+            }
+            visual={
+              p &&
+              batteryHealth(p) !== null && (
+                <div>
+                  <Progress value={batteryHealth(p)!} tone={batteryHealth(p)! < WORN_BATTERY ? "warning" : "accent"} label="Battery health" />
+                  <p className="mt-1 flex items-center gap-2 text-caption text-muted">
+                    {p.batteryFullWh} of {p.batteryDesignWh} Wh design
+                    <Badge tone={batteryHealth(p)! < WORN_BATTERY ? "warning" : "neutral"}>Health {Math.round(batteryHealth(p)! * 100)}%</Badge>
+                  </p>
+                </div>
               )
             }
-          </Show>
-        </Card>
+          />
+        )}
+      </div>
 
-        <Card className="flex max-h-full min-h-0 flex-col">
-          <h2 className="px-4 pt-4 pb-1 text-[0.9375rem] font-semibold">Graphics adapters</h2>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <Show load={hw} what="graphics adapters" onRetry={() => load("get_hardware")}>
-              {(d) => {
-                const list = realGpus(d).length ? realGpus(d) : d.gpus;
-                return list.length === 0 ? (
-                  <p className="px-4 py-2 text-[0.875rem] text-muted">No graphics adapter found.</p>
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] gap-4">
+        <Tile
+          icon={DesktopRegular}
+          title="Graphics"
+          focusId="graphics"
+          load={hw}
+          what="hardware info"
+          cmd="get_hardware"
+          value={h && (gpu ? shortGpuName(gpu.name) : "No adapter")}
+          bigTitle={gpu?.name}
+          sub={
+            h && (
+              <span className="flex flex-wrap items-center gap-2">
+                {gpu ? `Driver ${gpu.driverVersion}` : "No graphics adapter found"}
+                {gpu &&
+                  (drivers.status === "ok" ? (
+                    <Badge tone={hasDisplayDriverUpdate(drivers.data) ? "warning" : "success"}>
+                      {hasDisplayDriverUpdate(drivers.data) ? "Update available" : "Up to date"}
+                    </Badge>
+                  ) : drivers.status === "error" ? (
+                    <Badge tone="neutral">Not checked</Badge>
+                  ) : (
+                    <Badge tone="neutral">Checking</Badge>
+                  ))}
+              </span>
+            )
+          }
+          visual={
+            h &&
+            (() => {
+              const list = realGpus(h).length ? realGpus(h) : h.gpus;
+              return (
+                <ul className="divide-y divide-line" aria-label="Graphics adapters">
+                  {list.slice(0, 2).map((g, i) => (
+                    <li key={i} className="flex items-center justify-between gap-2 py-1.5 text-secondary">
+                      <span className="truncate" title={g.name}>
+                        {shortGpuName(g.name)}
+                      </span>
+                      <span className="shrink-0 text-muted">{gpuRole(g)}</span>
+                    </li>
+                  ))}
+                  {list.length > 2 && <li className="py-1.5 text-secondary text-muted">+{list.length - 2} more</li>}
+                </ul>
+              );
+            })()
+          }
+          footer={
+            gpuPrefWarn ? (
+              <Button variant="outline" size="sm" onClick={() => go("gaming", "gpu-pref", "hardware")}>
+                Set GPU preference
+                <ArrowRightRegular fontSize={16} aria-hidden />
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={drivers.status === "loading"}
+                onClick={() => load("check_driver_updates")}
+              >
+                {drivers.status === "loading" ? "Checking…" : "Check driver update"}
+              </Button>
+            )
+          }
+        />
+        <Tile
+          icon={RamRegular}
+          title="Memory"
+          focusId="ram-tip"
+          load={hw}
+          what="hardware info"
+          cmd="get_hardware"
+          value={
+            h && (
+              <>
+                {formatRam(h.ramBytes)}
+                {h.ramSpeedMhz > 0 && <span className="text-body font-normal text-muted"> {h.ramSpeedMhz} MHz</span>}
+              </>
+            )
+          }
+          sub={h && `${h.ramSticks > 0 ? `${h.ramSticks} of ${h.ramSlots} slots, ` : ""}${channelLabel(h)}`}
+          visual={
+            h && (
+              <div className="space-y-1.5 text-secondary">
+                {sys?.pageFile ? (
+                  <p className="tnum flex justify-between text-muted">
+                    <span>Page file {formatGB(sys.pageFile.allocatedBytes)}</span>
+                    <span>{formatGB(sys.pageFile.usedBytes)} in use</span>
+                  </p>
                 ) : (
-                  <ul className="divide-y divide-line" aria-label="Graphics adapters">
-                    {list.map((g, i) => (
-                      <li key={i} className="px-4 py-2">
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="text-[0.875rem] font-medium">{g.name}</span>
-                          <span className="shrink-0 rounded-md bg-subtle px-2 py-0.5 text-[0.75rem] font-medium">{gpuRole(g)}</span>
+                  <p className="text-muted">{sy.status === "ok" ? "No page file is configured." : "Reading page file…"}</p>
+                )}
+                <p className="text-muted">
+                  {needsRamUpgradeTip(h)
+                    ? `Add a matching ${formatRam(h.ramBytes)} stick for dual channel: more memory bandwidth for your integrated graphics.`
+                    : h.ramSticks === 0
+                      ? "Lagsmith couldn't read how many sticks are installed."
+                      : "No memory upgrade tip for this PC."}
+                </p>
+              </div>
+            )
+          }
+          footer={
+            <Button variant="outline" size="sm" onClick={() => go("memory", undefined, "hardware")}>
+              Memory details
+              <ArrowRightRegular fontSize={16} aria-hidden />
+            </Button>
+          }
+        />
+        <Tile
+          icon={HardDriveRegular}
+          title="Storage"
+          focusId="storage-tile"
+          load={st}
+          what="storage info"
+          cmd="get_storage"
+          value={c ? `${formatGB(c.freeBytes)} free` : "No drives"}
+          sub={c ? `of ${formatGB(c.totalBytes)} on ${c.letter}` : "No drives found"}
+          visual={
+            drives.length > 0 && (
+              <div className="space-y-2.5">
+                <ul className="space-y-2">
+                  {drives.map((d) => {
+                    const used = d.totalBytes > 0 ? 1 - d.freeBytes / d.totalBytes : 0;
+                    return (
+                      <li key={d.letter}>
+                        <div className="flex justify-between text-secondary">
+                          <span className="font-medium">
+                            {d.letter} {formatGB(d.totalBytes)}
+                          </span>
+                          <span className="tnum text-muted">{Math.round(used * 100)}% used</span>
                         </div>
-                        <div className="text-[0.8125rem] text-muted">
-                          {g.kind === "dedicated" && g.dedicatedBytes > 0 ? `${formatRam(g.dedicatedBytes)} dedicated` : "Shared memory"} ·
-                          Driver {g.driverVersion}
+                        <div className="mt-1">
+                          <Progress value={used} tone={used > 0.85 ? "warning" : "accent"} label={`${d.letter} used space`} />
                         </div>
                       </li>
-                    ))}
-                  </ul>
-                );
-              }}
-            </Show>
-          </div>
-        </Card>
+                    );
+                  })}
+                </ul>
+                {usage ? <MiniBreakdown u={usage} /> : <Skeleton className="h-2 w-full" />}
+              </div>
+            )
+          }
+          footer={
+            c && freeRatio(c) < LOW_DISK_RATIO ? (
+              <Button variant="outline" size="sm" onClick={() => go("storage", "c-drive", "hardware")}>
+                Free up space
+                <ArrowRightRegular fontSize={16} aria-hidden />
+              </Button>
+            ) : (
+              <Button variant="ghost" size="sm" onClick={() => go("storage", undefined, "hardware")}>
+                Open Storage Cleaner
+              </Button>
+            )
+          }
+        />
       </div>
     </Page>
   );

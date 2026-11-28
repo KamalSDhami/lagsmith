@@ -1,4 +1,5 @@
-import { Box, History, Shield, ShieldCheck, type LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
+import { BoxRegular, HistoryRegular, ShieldCheckmarkRegular, ShieldRegular, type FluentIcon } from "@fluentui/react-icons";
 import type { AdminEvent, AdminTask, SfcResult } from "../types";
 import { waitingLabel } from "../lib/adminLabels";
 import { useSys, value, type AdminRunResult } from "../lib/useSystemData";
@@ -10,7 +11,6 @@ import { Progress } from "../components/ui/progress";
 import { BackgroundRepairBanner } from "../components/BackgroundRepairBanner";
 import { Show } from "../components/Show";
 import { formatDate, formatTime } from "../lib/format";
-import { ICON_STROKE } from "./nav";
 
 const SFC_OUTCOME: Record<SfcResult["outcome"], { label: string; tone: Tone; text: string }> = {
   no_problems: { label: "No problems", tone: "success", text: "Windows Resource Protection found no integrity violations." },
@@ -45,116 +45,108 @@ function formatExitHex(code: number | null): string | null {
 
 interface ToolSpec {
   task: AdminTask;
-  icon: LucideIcon;
+  icon: FluentIcon;
   title: string;
   desc: string;
   runLabel: string;
   runningLabel: string;
 }
 
-const TOOLS: ToolSpec[] = [
-  {
-    task: "sfc",
-    icon: ShieldCheck,
-    title: "Check System Files (SFC)",
-    desc: "Scans protected Windows files and repairs corrupt ones.",
-    runLabel: "Run SFC",
-    runningLabel: "Running SFC…",
-  },
-  {
-    task: "dism-restorehealth",
-    icon: Box,
-    title: "Repair Windows Image (DISM)",
-    desc: "Repairs the component store that SFC repairs from.",
-    runLabel: "Run DISM",
-    runningLabel: "Running DISM…",
-  },
-  {
-    task: "restore-point",
-    icon: History,
-    title: "Create Restore Point",
-    desc: "Saves a Windows restore point before making system repairs.",
-    runLabel: "Create Restore Point",
-    runningLabel: "Creating…",
-  },
-];
+const RESTORE: ToolSpec = {
+  task: "restore-point",
+  icon: HistoryRegular,
+  title: "1. Create a restore point (optional)",
+  desc: "Saves a Windows restore point before you repair system files.",
+  runLabel: "Create Restore Point",
+  runningLabel: "Creating…",
+};
+const SFC: ToolSpec = {
+  task: "sfc",
+  icon: ShieldCheckmarkRegular,
+  title: "2. Check system files (SFC)",
+  desc: "Scans protected Windows files and repairs corrupt ones. Can take 10 to 60 minutes.",
+  runLabel: "Run SFC",
+  runningLabel: "Running SFC…",
+};
+const DISM: ToolSpec = {
+  task: "dism-restorehealth",
+  icon: BoxRegular,
+  title: "3. Repair Windows image (DISM)",
+  desc: "Repairs the component store that SFC repairs from. Can take 10 to 60 minutes.",
+  runLabel: "Run DISM",
+  runningLabel: "Running DISM…",
+};
 
-function ToolCard({
+/** One section of the repair card: head, last result, the step's button. */
+function Step({
   spec,
+  primary,
   isRunning,
   blockedLabel,
   event,
-  latest,
   error,
+  result,
   onRun,
 }: {
   spec: ToolSpec;
+  primary: boolean;
   isRunning: boolean;
-  blockedLabel: string | null; // set when this card is disabled because something else is running
+  blockedLabel: string | null;
   event: AdminEvent | null;
-  latest: AdminRunResult | undefined;
   error: string | null;
+  result: ReactNode;
   onRun: (task: AdminTask) => void;
 }) {
   const { task, icon: Icon, title, desc, runLabel, runningLabel } = spec;
-  const meta = latest ? outcomeMeta(latest.result.outcome) : null;
-  const exitHex = latest ? formatExitHex(latest.result.exitCode) : null;
-
   return (
-    <Card className="flex flex-col p-5" data-testid={`admin-card-${task}`}>
-      <div className="flex items-start gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-tile text-tile-ink">
-          <Icon size={22} strokeWidth={ICON_STROKE} aria-hidden />
+    <section className="p-4" data-testid={`admin-card-${task}`} aria-label={title}>
+      <div className="flex flex-wrap items-start gap-4">
+        <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-tile text-tile-ink">
+          <Icon fontSize={22} aria-hidden />
         </span>
-        <div className="min-w-0">
-          <h2 className="text-[1rem] font-semibold">{title}</h2>
-          <p className="mt-0.5 text-[0.875rem] leading-snug text-muted">{desc}</p>
+        <div className="min-w-0 flex-1 basis-72">
+          <h2 className="text-card font-semibold">{title}</h2>
+          <p className="mt-0.5 text-body text-muted">{desc}</p>
+          {isRunning && (
+            <div className="mt-3 max-w-xl">
+              <Progress value={(event?.percent ?? 0) / 100} label={`${title} progress`} />
+              <div className="mt-1.5 flex items-center justify-between gap-2 text-secondary text-muted">
+                <span className="truncate">{event?.stage ?? "Starting…"}</span>
+                {event?.percent !== null && event?.percent !== undefined && <span className="tnum shrink-0">{Math.round(event.percent)}%</span>}
+              </div>
+            </div>
+          )}
+          {!isRunning && error && (
+            <div role="alert" className="mt-3 rounded-[10px] bg-danger-soft px-3 py-2 text-secondary text-danger">
+              {error}
+            </div>
+          )}
+          {!isRunning && !error && <div className="mt-3">{result}</div>}
         </div>
-      </div>
-
-      <div className="mt-4 flex flex-1 flex-col justify-end">
-        {isRunning && (
-          <div className="mb-3">
-            <Progress value={(event?.percent ?? 0) / 100} label={`${title} progress`} />
-            <div className="mt-1.5 flex items-center justify-between gap-2 text-[0.8125rem] text-muted">
-              <span className="truncate">{event?.stage ?? "Starting…"}</span>
-              {event?.percent !== null && event?.percent !== undefined && (
-                <span className="shrink-0 tabular-nums">{Math.round(event.percent)}%</span>
-              )}
-            </div>
-          </div>
-        )}
-
-        {!isRunning && error && (
-          <div role="alert" className="mb-3 rounded-lg bg-danger-soft px-3 py-2 text-[0.8125rem] leading-snug text-danger">
-            {error}
-          </div>
-        )}
-
-        {!isRunning && !error && latest && meta && (
-          <div role={latest.result.ok ? undefined : "alert"} className="mb-3">
-            <div className="flex items-center gap-2">
-              <Badge tone={meta.tone}>{meta.label}</Badge>
-              {exitHex && <span className="text-[0.75rem] text-muted tabular-nums">Exit {exitHex}</span>}
-            </div>
-            <p className={latest.result.ok ? "mt-1.5 text-[0.8125rem] leading-snug text-muted" : "mt-1.5 text-[0.8125rem] leading-snug text-danger"}>
-              {latest.result.message}
-            </p>
-          </div>
-        )}
-
-        {/* One filled button (SFC, the first step); the others are outline so the order is clear. */}
-        <Button
-          variant={task === "sfc" ? "primary" : "outline"}
-          disabled={isRunning || blockedLabel !== null}
-          onClick={() => onRun(task)}
-          className="w-full active:scale-[0.99] disabled:opacity-60"
-        >
-          <Shield size={16} strokeWidth={ICON_STROKE} aria-hidden />
+        <Button variant={primary ? "primary" : "outline"} disabled={isRunning || blockedLabel !== null} onClick={() => onRun(task)} className="shrink-0">
+          <ShieldRegular fontSize={16} aria-hidden />
           {isRunning ? runningLabel : (blockedLabel ?? runLabel)}
         </Button>
       </div>
-    </Card>
+    </section>
+  );
+}
+
+function RunResult({ run }: { run: AdminRunResult | undefined }) {
+  if (!run) return <p className="text-body text-muted">Not run in this session.</p>;
+  const meta = outcomeMeta(run.result.outcome);
+  const exitHex = formatExitHex(run.result.exitCode);
+  return (
+    <div role={run.result.ok ? undefined : "alert"}>
+      <div className="flex items-center gap-2">
+        <Badge tone={meta.tone}>{meta.label}</Badge>
+        <span className="text-secondary text-muted" title={formatTime(run.finishedAt)}>
+          {formatDate(run.finishedAt)}
+        </span>
+        {exitHex && <span className="tnum text-caption text-muted">Exit {exitHex}</span>}
+      </div>
+      <p className={run.result.ok ? "mt-1 text-body text-muted" : "mt-1 text-body text-danger"}>{run.result.message}</p>
+    </div>
   );
 }
 
@@ -162,9 +154,22 @@ export function RepairPage() {
   const { data, load, admin, startAdminTask } = useSys();
   const background = admin.running ? [] : (value(data.get_background_repair) ?? []);
   const waiting = waitingLabel(admin, background);
-  const dismRun = admin.results["dism-restorehealth"];
-  const dismMeta = dismRun ? outcomeMeta(dismRun.result.outcome) : null;
-  const dismExitHex = dismRun ? formatExitHex(dismRun.result.exitCode) : null;
+  const lastSfc = value(data.get_system)?.lastSfc ?? null;
+  const sfcSession = admin.results["sfc"];
+  // The sequence decides the one filled button: SFC first, DISM once SFC could not repair.
+  const sfcOutcome = sfcSession?.result.outcome ?? lastSfc?.outcome;
+  const dismNext = sfcOutcome === "could_not_repair" && !admin.results["dism-restorehealth"];
+
+  const blocked = (spec: ToolSpec) =>
+    admin.running === spec.task ? null : spec.task === "restore-point" ? waitingLabel(admin, []) : waiting;
+  const common = (spec: ToolSpec) => ({
+    spec,
+    isRunning: admin.running === spec.task,
+    blockedLabel: blocked(spec),
+    event: admin.running === spec.task ? admin.event : null,
+    error: admin.error?.task === spec.task ? admin.error.message : null,
+    onRun: startAdminTask,
+  });
 
   return (
     <Page
@@ -180,65 +185,40 @@ export function RepairPage() {
           }}
         />
       )}
-      <div className="grid shrink-0 grid-cols-3 gap-4">
-        {TOOLS.map((spec) => (
-          <ToolCard
-            key={spec.task}
-            spec={spec}
-            isRunning={admin.running === spec.task}
-            // SFC and DISM also wait for a repair left running in the background; the others only for in-app tasks.
-            blockedLabel={admin.running === spec.task ? null : spec.task === "restore-point" ? waitingLabel(admin, []) : waiting}
-            event={admin.running === spec.task ? admin.event : null}
-            latest={admin.results[spec.task]}
-            error={admin.error?.task === spec.task ? admin.error.message : null}
-            onRun={startAdminTask}
-          />
-        ))}
-      </div>
-      <Card className="p-4">
-        <h2 className="text-[1rem] font-semibold">Last results</h2>
-        <div className="mt-2 grid grid-cols-2 gap-6">
-          <section aria-label="Last SFC result">
-            <h3 className="text-[0.875rem] font-medium">System File Checker</h3>
-            <Show load={data.get_system} what="the last SFC result" onRetry={() => load("get_system")}>
-              {(s) =>
-                s.lastSfc ? (
-                  <div className="mt-1.5">
-                    <div className="flex items-center gap-2">
-                      <Badge tone={SFC_OUTCOME[s.lastSfc.outcome].tone}>{SFC_OUTCOME[s.lastSfc.outcome].label}</Badge>
-                      <span className="text-[0.8125rem] text-muted" title={formatTime(s.lastSfc.time)}>
-                        {formatDate(s.lastSfc.time)}
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-[0.875rem] text-muted">{SFC_OUTCOME[s.lastSfc.outcome].text}</p>
-                    <p className="mt-1 text-[0.75rem] text-muted">Source: CBS log</p>
-                  </div>
-                ) : (
-                  <p className="mt-1.5 text-[0.875rem] text-muted">No SFC run found in the CBS log.</p>
-                )
-              }
-            </Show>
-          </section>
-          <section aria-label="Last DISM result">
-            <h3 className="text-[0.875rem] font-medium">DISM</h3>
-            {dismRun && dismMeta ? (
-              <div className="mt-1.5">
-                <div className="flex items-center gap-2">
-                  <Badge tone={dismMeta.tone}>{dismMeta.label}</Badge>
-                  <span className="text-[0.8125rem] text-muted" title={formatTime(dismRun.finishedAt)}>
-                    {formatDate(dismRun.finishedAt)}
-                  </span>
-                </div>
-                <p className="mt-1.5 text-[0.875rem] text-muted">{dismRun.result.message}</p>
-                <p className="mt-1 text-[0.75rem] text-muted">
-                  Source: this session{dismExitHex ? ` · Exit ${dismExitHex}` : ""}
-                </p>
-              </div>
+      <Card className="divide-y divide-line">
+        <Step
+          {...common(RESTORE)}
+          primary={false}
+          result={<RunResult run={admin.results["restore-point"]} />}
+        />
+        <Step
+          {...common(SFC)}
+          primary={!dismNext}
+          result={
+            sfcSession ? (
+              <RunResult run={sfcSession} />
             ) : (
-              <p className="mt-1.5 text-[0.875rem] text-muted">No DISM run in this session.</p>
-            )}
-          </section>
-        </div>
+              <Show load={data.get_system} what="the last SFC result" onRetry={() => load("get_system")}>
+                {(s) =>
+                  s.lastSfc ? (
+                    <div aria-label="Last SFC result">
+                      <div className="flex items-center gap-2">
+                        <Badge tone={SFC_OUTCOME[s.lastSfc.outcome].tone}>{SFC_OUTCOME[s.lastSfc.outcome].label}</Badge>
+                        <span className="text-secondary text-muted" title={formatTime(s.lastSfc.time)}>
+                          {formatDate(s.lastSfc.time)}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-body text-muted">{SFC_OUTCOME[s.lastSfc.outcome].text} Source: CBS log.</p>
+                    </div>
+                  ) : (
+                    <p className="text-body text-muted">Not run yet.</p>
+                  )
+                }
+              </Show>
+            )
+          }
+        />
+        <Step {...common(DISM)} primary={dismNext} result={<RunResult run={admin.results["dism-restorehealth"]} />} />
       </Card>
     </Page>
   );

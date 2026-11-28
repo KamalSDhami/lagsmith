@@ -1,42 +1,34 @@
-import { LoaderCircle, Play } from "lucide-react";
-import laptop from "../assets/laptop.webp";
+import { LaptopRegular, PlayRegular, SpinnerIosRegular } from "@fluentui/react-icons";
 import { Button } from "./ui/button";
-import { ICON_STROKE } from "../pages/nav";
 import { formatAgo } from "../lib/format";
 
+/** Flat tint, token colours only, so it reads the same in light and dark. 88 px tall (spec 7). */
 export function ScanHero({ onScan, scanning, finishedAt }: { onScan: () => void; scanning: boolean; finishedAt: number | null }) {
   return (
     <section
       aria-labelledby="scan-title"
-      className="relative flex h-[7.25rem] items-center overflow-hidden rounded-[20px] border border-[#e4e3f6] bg-[#eeedfb] px-6"
+      className="flex h-22 shrink-0 items-center gap-4 rounded-[16px] border border-line bg-accent-soft px-5"
     >
-      <img
-        src={laptop}
-        alt=""
-        className="h-24 w-auto shrink-0 select-none"
-        style={{ mixBlendMode: "multiply" }}
-        draggable={false}
-      />
-      <div aria-hidden className="mx-6 h-16 w-px shrink-0 bg-[#d6d5ee]" />
-      <div className="relative min-w-0 flex-1">
-        <h2 id="scan-title" className="text-[1.375rem] leading-tight font-semibold tracking-tight">
+      <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-[12px] bg-surface text-accent">
+        <LaptopRegular fontSize={32} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 id="scan-title" className="text-metric font-semibold tracking-tight text-ink">
           Scan your PC
         </h2>
-        <p className="mt-1 text-[0.875rem] leading-snug text-muted">
+        <p className="text-body text-muted">
           Read stability, storage, memory and startup data in one pass.
           {finishedAt ? ` Last scanned ${formatAgo(finishedAt)}.` : ""}
         </p>
       </div>
-      <div className="relative ml-6 shrink-0">
-        <Button size="lg" onClick={onScan} disabled={scanning}>
-          {scanning ? (
-            <LoaderCircle size={18} strokeWidth={ICON_STROKE} aria-hidden className="motion-safe:animate-spin" />
-          ) : (
-            <Play size={18} strokeWidth={ICON_STROKE} aria-hidden />
-          )}
-          <span aria-live="polite">{scanning ? "Scanning…" : "Scan Now"}</span>
-        </Button>
-      </div>
+      <Button size="lg" onClick={onScan} disabled={scanning} className="shrink-0">
+        {scanning ? (
+          <SpinnerIosRegular fontSize={20} aria-hidden className="motion-safe:animate-spin" />
+        ) : (
+          <PlayRegular fontSize={20} aria-hidden />
+        )}
+        <span aria-live="polite">{scanning ? "Scanning…" : "Scan Now"}</span>
+      </Button>
     </section>
   );
 }
