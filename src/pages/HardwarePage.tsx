@@ -157,7 +157,7 @@ export function HardwarePage() {
   const prefs = value(data.get_gpu_preferences);
   const gpuPrefWarn = !!h && hasDualGpu(h) && !!prefs?.some((x) => x.preference === "power_saving");
   const c = systemDrive(drives);
-  const showBattery = !(sy.status === "ok" && p && p.hasBattery === false);
+  const showBattery = !(sy.status === "ok" && p && !p.hasBattery && batteryHealth(p) === null);
 
   const copy = async () => {
     if (!h) return;
@@ -347,7 +347,7 @@ export function HardwarePage() {
                   {needsRamUpgradeTip(h)
                     ? `Add a matching ${formatRam(h.ramBytes)} stick for dual channel: more memory bandwidth for your integrated graphics.`
                     : h.ramSticks === 0
-                      ? "Lagsmith couldn't read how many sticks are installed."
+                      ? "Lagsmith couldn't read how many memory sticks are installed."
                       : "No memory upgrade tip for this PC."}
                 </p>
               </div>

@@ -42,7 +42,7 @@ test("startup: single-item review, apply, undo from results", async ({ page }) =
   await open(page);
   await nav(page, "Startup Manager");
   const row = page.getByTestId("startup-hkcu-discord");
-  await expect(row).toContainText("Off");
+  await expect(row.getByRole("switch", { name: "Start Discord with Windows" })).toHaveAttribute("aria-checked", "false");
   await row.getByRole("switch", { name: "Start Discord with Windows" }).click();
   // Staged: nothing changes and no dialog opens until Apply.
   await expect(sheet(page)).toBeHidden();

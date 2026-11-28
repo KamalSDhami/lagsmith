@@ -169,8 +169,10 @@ export function StatCards({ data, retry, onOpen }: { data: SystemData; retry: Re
             <Badge tone="warning">
               {hw.data.ramSlots > hw.data.ramSticks ? `${plural(hw.data.ramSlots - hw.data.ramSticks, "slot", "slots")} free` : "Single channel"}
             </Badge>
+          ) : hw.data.ramSticks === 0 ? (
+            <Badge tone="neutral">Not read</Badge>
           ) : (
-            <Badge tone="neutral">{channelLabel(hw.data)}</Badge>
+            <Badge tone="success">OK</Badge>
           ))
         }
       />

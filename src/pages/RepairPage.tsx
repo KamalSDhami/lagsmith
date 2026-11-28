@@ -121,7 +121,7 @@ function Step({
               {error}
             </div>
           )}
-          {!isRunning && !error && <div className="mt-3">{result}</div>}
+          {!isRunning && <div className="mt-3">{result}</div>}
         </div>
         <Button variant={primary ? "primary" : "outline"} disabled={isRunning || blockedLabel !== null} onClick={() => onRun(task)} className="shrink-0">
           <ShieldRegular fontSize={16} aria-hidden />

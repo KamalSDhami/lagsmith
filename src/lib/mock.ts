@@ -290,7 +290,7 @@ const FIXTURES: Record<string, Fixture> = {
   },
   // This PC's live battery report: 12.09 of 48.84 Wh (25%). Charge percent not reported here.
   badbattery: (d) => {
-    Object.assign(d.get_system.power, { batteryDesignWh: 48.84, batteryFullWh: 12.09 });
+    Object.assign(d.get_system.power, { hasBattery: true, batteryDesignWh: 48.84, batteryFullWh: 12.09 });
   },
   // Settings Windows didn't report.
   nullsettings: (d) => {
