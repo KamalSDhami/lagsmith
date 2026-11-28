@@ -113,3 +113,12 @@ test("History page loads", async () => {
   await expect(page.getByText(/History/).first()).toBeVisible();
   await expect(page.getByText(/Couldn.t read/)).toHaveCount(0);
 });
+
+test("custom title bar: window controls exist and maximize/restore toggles", async () => {
+  await expect(page.getByRole("button", { name: "Minimize" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Close" }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Maximize" }).click();
+  await expect(page.getByRole("button", { name: "Restore" })).toBeVisible({ timeout: 5_000 });
+  await page.getByRole("button", { name: "Restore" }).click();
+  await expect(page.getByRole("button", { name: "Maximize" })).toBeVisible({ timeout: 5_000 });
+});
