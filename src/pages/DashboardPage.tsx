@@ -30,7 +30,7 @@ import { SCAN_STEPS, useSys, value } from "../lib/useSystemData";
 import { formatAgo, greeting } from "../lib/format";
 import type { Page } from "./nav";
 import mountains from "../assets/art/mountains.webp";
-import laptop from "../assets/art/laptop.webp";
+import laptop from "../assets/art/laptop-ui.webp";
 import { cn } from "../lib/cn";
 
 type Open = (p: Page, focus?: string) => void;
@@ -67,7 +67,7 @@ function ScanCard({ onScan, scanning, finishedAt }: { onScan: () => void; scanni
       className="relative flex min-h-[140px] items-center overflow-hidden rounded-[16px] border border-accent-line/70 bg-[linear-gradient(100deg,color-mix(in_oklab,var(--color-accent)_14%,var(--color-surface)),var(--color-surface)_55%)]"
     >
       <div aria-hidden className="pointer-events-none absolute top-1/2 left-[24px] size-[190px] -translate-y-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--color-accent)_18%,transparent),transparent_68%)]" />
-      <img src={laptop} alt="" aria-hidden className="art-blend pointer-events-none relative ml-3 w-[220px] shrink-0 brightness-125 select-none" />
+      <img src={laptop} alt="" aria-hidden className="pointer-events-none relative ml-2 w-[240px] shrink-0 drop-shadow-[0_10px_24px_rgba(245,140,40,0.25)] select-none" />
       <div className="relative min-w-0 flex-1 py-4 pr-4">
         <h2 id="scan-title" className="text-[1.5rem] leading-8 font-semibold tracking-tight">
           Scan your PC

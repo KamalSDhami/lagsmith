@@ -30,7 +30,7 @@ import { Skeleton } from "../components/ui/skeleton";
 import { Badge } from "../components/ui/badge";
 import { Bar, IconTile, Ring, Sparkline, usePerf } from "../components/ui/viz";
 import { cn } from "../lib/cn";
-import laptop from "../assets/art/laptop.webp";
+import laptop from "../assets/art/laptop-ui.webp";
 import {
   LOW_DISK_RATIO,
   WORN_BATTERY,
@@ -200,7 +200,7 @@ export function HardwarePage() {
     >
       {/* Hero: this PC */}
       <Card className="relative flex min-h-[172px] items-stretch overflow-hidden">
-        <img src={laptop} alt="" aria-hidden className="art-blend pointer-events-none absolute top-1/2 left-2 w-[320px] max-w-none -translate-y-1/2 select-none" />
+        <img src={laptop} alt="" aria-hidden className="pointer-events-none absolute top-1/2 left-1 w-[330px] max-w-none -translate-y-1/2 drop-shadow-[0_12px_30px_rgba(245,140,40,0.22)] select-none" />
         <div className="relative ml-[330px] flex min-w-0 flex-1 flex-col justify-center gap-4 py-5 pr-6">
           {hw.status === "error" ? (
             <p role="alert" className="text-body text-muted">
