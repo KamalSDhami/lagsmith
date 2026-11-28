@@ -7,6 +7,7 @@
 <p align="center">Find out why your Windows PC lags or crashes, and fix only what you approve.</p>
 
 <p align="center">
+  <a href="https://github.com/KamalSDhami/lagsmith/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/KamalSDhami/lagsmith/actions/workflows/ci.yml/badge.svg"></a>
   <img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-f5a847">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0b0c0e">
   <img alt="Built with Tauri" src="https://img.shields.io/badge/built%20with-Tauri%202-0b0c0e">
