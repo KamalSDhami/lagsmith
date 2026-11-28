@@ -1,6 +1,6 @@
 ---
 const REPO = "https://github.com/KamalSDhami/lagsmith";
-const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const path = Astro.url.pathname.replace(/(\/index)?\.html$/, "").replace(/\/$/, "") || "/";
 const links = [
   { href: "/", label: "Home" },
   { href: "/#features", label: "Features" },

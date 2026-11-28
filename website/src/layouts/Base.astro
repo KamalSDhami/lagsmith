@@ -18,7 +18,7 @@ interface Props {
 }
 const { title, description, jsonLd = [], image = "/img/og.png", ogType = "website", noindex = false, noBreadcrumb = false } = Astro.props;
 const site = Astro.site!;
-const canonical = new URL(Astro.url.pathname.replace(/\/$/, "") || "/", site).href;
+const canonical = new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, "").replace(/\/$/, "") || "/", site).href;
 const fullTitle = title === "Lagsmith" ? "Lagsmith: a cleaner, smoother Windows for gaming" : `${title} | Lagsmith`;
 const ogImage = new URL(image, site).href;
 const REPO = "https://github.com/KamalSDhami/lagsmith";
@@ -56,7 +56,7 @@ const base = [
 ];
 
 // BreadcrumbList on every page except home (and 404): Home > Page, or Home > Guides > Guide.
-const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const path = Astro.url.pathname.replace(/(\/index)?\.html$/, "").replace(/\/$/, "") || "/";
 const crumbs: { name: string; href: string }[] = [{ name: "Home", href: "/" }];
 if (path.startsWith("/guides/")) crumbs.push({ name: "Guides", href: "/guides" });
 crumbs.push({ name: title, href: path });
