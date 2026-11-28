@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   sidebarCollapsed: false,
   startWithWindows: false,
   autoClean: { enabled: false, thresholdPercent: 85 },
+  closeToTray: true,
 };
 
 const LS = "lagsmith.settings";
@@ -104,6 +105,13 @@ export async function loadSettings() {
   }
   state = { ...state, loaded: true };
   emit();
+}
+
+/** The tray menu can change settings while the window is open: reload them when it says so. In the app only. */
+export function watchSettingsChanged(): () => void {
+  if (!inTauri) return () => {};
+  const off = import("@tauri-apps/api/event").then(({ listen }) => listen("settings-changed", () => void loadSettings()));
+  return () => void off.then((f) => f());
 }
 
 /** Applies at once. If the backend refuses (for example Start with Windows from a dev build), the change is rolled back and the error text is returned. */

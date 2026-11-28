@@ -6,6 +6,7 @@ mod findings;
 mod model;
 mod prefs;
 mod scan;
+mod tray;
 
 use model::*;
 
@@ -67,7 +68,14 @@ async fn get_background_repair() -> Result<Vec<String>, String> { blocking(admin
 // The UI calls this after the user confirms "Close anyway". The helper and sfc.exe are separate
 // processes and keep running; killing a repair half way is worse than letting it finish.
 #[tauri::command]
-fn close_app(app: tauri::AppHandle) { app.exit(0); }
+fn close_app(app: tauri::AppHandle) {
+    use std::sync::atomic::Ordering;
+    use tauri::Manager;
+    match app.get_webview_window("main") {
+        Some(w) if prefs::load().close_to_tray && !tray::EXIT_PENDING.load(Ordering::SeqCst) => { let _ = w.destroy(); }
+        _ => app.exit(0),
+    }
+}
 #[tauri::command]
 async fn undo_change(id: String) -> Result<ChangeSet, String> {
     tauri::async_runtime::spawn_blocking(move || actions::undo_change(id)).await.map_err(|e| e.to_string())?
@@ -118,20 +126,29 @@ pub fn run() {
             get_settings, set_settings, get_findings_history, record_scan, get_dump_analysis, clean_memory, open_external,
             get_perf, get_memory_history, get_app_icons
         ])
-        .setup(|_| {
+        .setup(|app| {
             actions::memclean::start_auto_clean();
             scan::perf::start_history();
+            tray::setup(app.handle())?;
             Ok(())
         })
         .on_window_event(|window, event| {
             // While an admin task runs, closing asks first: the UI shows the prompt.
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                tray::EXIT_PENDING.store(false, std::sync::atomic::Ordering::SeqCst);
                 if let Some(task) = admin::running_task() {
                     api.prevent_close();
                     let _ = tauri::Emitter::emit(window, "close-blocked", task);
                 }
             }
         })
-        .run(tauri::generate_context!())
-        .expect("error while running Lagsmith");
+        .build(tauri::generate_context!())
+        .expect("error while building Lagsmith")
+        .run(|_app, event| {
+            // The last window closing would end the app. With "keep in the tray" on, the process stays so the tray
+            // icon lives on, with no WebView at all. An explicit exit (code Some) always goes through.
+            if let tauri::RunEvent::ExitRequested { code: None, api, .. } = event {
+                if prefs::load().close_to_tray { api.prevent_exit(); }
+            }
+        });
 }

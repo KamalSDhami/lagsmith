@@ -7,6 +7,9 @@ import { Button } from "./ui/button";
 export function CloseGuard() {
   const [task, setTask] = useState<string | null>(null);
   useEffect(() => {
+    // A window the tray just created can't have missed an event: Rust leaves the task name in __LAGSMITH_BOOT__.
+    const boot = (window as unknown as { __LAGSMITH_BOOT__?: { blocked?: string | null } }).__LAGSMITH_BOOT__;
+    if (boot?.blocked) setTask(boot.blocked);
     const off = onCloseBlocked(setTask);
     return () => void off.then((f) => f());
   }, []);

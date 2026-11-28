@@ -2,7 +2,7 @@
 
 /// https hosts the UI may open. Verified 27 Nov 2026: the older support-valorant and
 /// support-leagueoflegends hosts redirect to support.riotgames.com.
-const HTTPS_HOSTS: &[&str] = &["support.riotgames.com", "learn.microsoft.com", "apps.microsoft.com"];
+const HTTPS_HOSTS: &[&str] = &["support.riotgames.com", "learn.microsoft.com", "apps.microsoft.com", "lagsmith.kamaldhami.in"];
 const PROJECT_PATH: &str = "/KamalSDhami/lagsmith";
 const MAX_LEN: usize = 512;
 

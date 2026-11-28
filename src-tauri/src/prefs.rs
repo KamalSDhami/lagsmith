@@ -38,13 +38,21 @@ impl Default for AutoClean {
     }
 }
 
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Default)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub theme: Theme,
     pub sidebar_collapsed: bool,
     pub start_with_windows: bool,
     pub auto_clean: AutoClean,
+    /// Closing the window keeps Lagsmith in the tray (the window and its WebView are destroyed). On by default.
+    pub close_to_tray: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self { theme: Theme::default(), sidebar_collapsed: false, start_with_windows: false, auto_clean: AutoClean::default(), close_to_tray: true }
+    }
 }
 
 impl Settings {
@@ -139,7 +147,9 @@ mod tests {
     #[test]
     fn defaults_are_off_and_85() {
         let d = Settings::default();
-        assert!(!d.auto_clean.enabled && !d.start_with_windows);
+        assert!(!d.auto_clean.enabled && !d.start_with_windows && d.close_to_tray);
+        assert!(!parse(br#"{"closeToTray":false}"#).close_to_tray);
+        assert!(parse(br#"{"theme":"dark"}"#).close_to_tray); // old files keep loading
         assert_eq!((d.auto_clean.threshold_percent, d.theme), (85, Theme::Dark));
     }
 

@@ -375,7 +375,7 @@ let bgLooks = 0;
 
 // ---- App data: settings, findings (Resolved markers), saved dump analysis. In memory only. ----
 
-const DEFAULT_SETTINGS: Settings = { theme: "system", sidebarCollapsed: false, startWithWindows: false, autoClean: { enabled: false, thresholdPercent: 85 } };
+const DEFAULT_SETTINGS: Settings = { theme: "system", sidebarCollapsed: false, startWithWindows: false, autoClean: { enabled: false, thresholdPercent: 85 }, closeToTray: true };
 let extraState: ExtraCommands | null = null;
 const opened: string[] = [];
 if (typeof window !== "undefined") (window as unknown as { __lagsmithOpened?: string[] }).__lagsmithOpened = opened; // tests read the links "opened"
