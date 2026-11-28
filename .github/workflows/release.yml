@@ -28,7 +28,7 @@ jobs:
           workspaces: src-tauri -> ${{ github.workspace }}/target
       - run: npm ci
       # tauri.conf.json beforeBuildCommand stages the release helper, then builds the UI.
-      - uses: tauri-apps/tauri-action@v0
+      - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
