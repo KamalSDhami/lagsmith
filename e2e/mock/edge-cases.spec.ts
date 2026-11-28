@@ -139,7 +139,7 @@ test("settings Windows didn't report show Unknown, not Off", async ({ page }) =>
   await expect(gm).toBeDisabled();
   await expect(page.getByRole("switch", { name: "Game Bar background recording" })).toHaveAttribute("aria-checked", "mixed");
   await expect(page.getByText("Unknown", { exact: true })).toHaveCount(3);
-  await expect(page.getByRole("combobox", { name: "Power mode" })).toHaveValue("unknown");
+  await expect(page.getByRole("combobox", { name: "Power mode" })).toHaveAttribute("data-value", "unknown");
 });
 
 test("power mode Best power efficiency while plugged in: finding and Gaming note", async ({ page }) => {
@@ -151,7 +151,7 @@ test("power mode Best power efficiency while plugged in: finding and Gaming note
   await expect(row).toContainText("Windows power settings");
   await row.getByRole("button", { name: "Fix in Gaming Mode" }).click();
   await expect(page.getByRole("heading", { name: "Gaming Mode", level: 1 })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Power mode" })).toHaveValue("best_efficiency");
+  await expect(page.getByRole("combobox", { name: "Power mode" })).toHaveAttribute("data-value", "best_efficiency");
   await expect(page.getByRole("note").filter({ hasText: "Best power efficiency limits performance" })).toBeVisible();
   await expectFits(page);
 });

@@ -84,7 +84,7 @@ test("gaming: optimize proposes only the settings that differ, undo from History
   await expect(r).toContainText("Set power mode to Best performance");
   await expect(r).toContainText("Done");
   await d.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByRole("combobox", { name: "Power mode" })).toHaveValue("best_performance");
+  await expect(page.getByRole("combobox", { name: "Power mode" })).toHaveAttribute("data-value", "best_performance");
   // Nothing left to change: the button says so and is disabled.
   await expect(page.getByRole("button", { name: "Already optimized" })).toBeDisabled();
 
@@ -101,7 +101,7 @@ test("gaming: optimize proposes only the settings that differ, undo from History
   await expect(set).toContainText("Undone");
 
   await nav(page, "Gaming Mode");
-  await expect(page.getByRole("combobox", { name: "Power mode" })).toHaveValue("balanced");
+  await expect(page.getByRole("combobox", { name: "Power mode" })).toHaveAttribute("data-value", "balanced");
 });
 
 test("gaming: a single toggle goes through review", async ({ page }) => {
@@ -151,7 +151,7 @@ test("Cancel changes nothing", async ({ page }) => {
   await page.getByRole("button", { name: "Review and apply 1 change" }).click();
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toBeHidden();
-  await expect(page.getByRole("combobox", { name: "Power mode" })).toHaveValue("balanced");
+  await expect(page.getByRole("combobox", { name: "Power mode" })).toHaveAttribute("data-value", "balanced");
 
   await expectHistoryEmpty(page);
 });

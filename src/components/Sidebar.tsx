@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   ArrowSyncRegular,
-  PanelLeftContractRegular,
-  PanelLeftExpandRegular,
   SpinnerIosRegular,
 } from "@fluentui/react-icons";
 import { NAV, SETTINGS_ITEM, type NavItem, type Page } from "../pages/nav";
 import { cn } from "../lib/cn";
-import { LogoMark } from "./Logo";
 import { formatAgo } from "../lib/format";
 import { Tooltip } from "./ui/tooltip";
 import { inTauri } from "../lib/api";
@@ -48,7 +45,7 @@ interface Props {
   finishedAt: number | null;
   onScan: () => void;
   collapsed: boolean;
-  onToggle: () => void;
+  onToggle?: () => void;
   dots: Partial<Record<Page, DotSeverity>>;
 }
 
@@ -95,7 +92,7 @@ function NavButton({
   return rail ? <Tooltip label={item.label}>{btn}</Tooltip> : btn;
 }
 
-export function Sidebar({ page, onNavigate, scanning, finishedAt, onScan, collapsed, onToggle, dots }: Props) {
+export function Sidebar({ page, onNavigate, scanning, finishedAt, onScan, collapsed, dots }: Props) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 30_000);
@@ -103,23 +100,6 @@ export function Sidebar({ page, onNavigate, scanning, finishedAt, onScan, collap
   }, []);
   const rail = collapsed;
   const lastScan = finishedAt ? `Last scan ${formatAgo(finishedAt, now)}` : "Not scanned this session";
-  const ToggleIcon = rail ? PanelLeftExpandRegular : PanelLeftContractRegular;
-  const toggleLabel = rail ? "Expand sidebar" : "Collapse sidebar";
-
-  const toggle = (
-    <Tooltip label={`${toggleLabel} (Ctrl+B)`}>
-      <button
-        onClick={onToggle}
-        aria-label={toggleLabel}
-        aria-expanded={!rail}
-        aria-keyshortcuts="Control+B"
-        className="grid size-10 shrink-0 place-items-center rounded-[10px] text-muted transition-colors hover:bg-hover hover:text-ink [@media(max-height:740px)]:size-8"
-      >
-        <ToggleIcon fontSize={20} aria-hidden />
-      </button>
-    </Tooltip>
-  );
-
   const scanLabel = scanning ? "Scanning…" : "Scan again";
   const scanIcon = scanning ? (
     <SpinnerIosRegular fontSize={rail ? 20 : 16} aria-hidden className="motion-safe:animate-spin" />
@@ -136,20 +116,7 @@ export function Sidebar({ page, onNavigate, scanning, finishedAt, onScan, collap
         rail ? "w-16" : "w-60",
       )}
     >
-      <div className={cn("flex shrink-0 pt-4 pb-3 [@media(max-height:740px)]:pt-3 [@media(max-height:740px)]:pb-2", rail ? "flex-col items-center gap-2 px-3 [@media(max-height:740px)]:gap-1" : "items-center justify-between gap-2 pr-3 pl-4")}>
-        <div className="flex min-w-0 items-center gap-3">
-          <LogoMark className="size-9 shrink-0" />
-          {!rail && (
-            <div className="min-w-0 leading-tight whitespace-nowrap">
-              <div className="text-card font-semibold tracking-tight">Lagsmith</div>
-              <div className="text-secondary text-muted">PC Optimizer</div>
-            </div>
-          )}
-        </div>
-        {toggle}
-      </div>
-
-      <nav aria-label="Main" className={cn("min-h-0 flex-1 overflow-y-auto pb-3", rail ? "px-3" : "px-3")}>
+      <nav aria-label="Main" data-tour="nav" className={cn("min-h-0 flex-1 overflow-y-auto pt-3 pb-3", rail ? "px-3" : "px-3")}>
         {NAV.map((group, gi) => (
           <div key={gi} className={cn(gi > 0 && (rail ? "mt-2 border-t border-line pt-2 [@media(max-height:740px)]:mt-1 [@media(max-height:740px)]:pt-1" : "mt-3 [@media(min-height:860px)]:mt-4"))}>
             {group.label && !rail && <div className="px-3 pb-1 text-secondary font-medium text-muted">{group.label}</div>}
@@ -171,6 +138,7 @@ export function Sidebar({ page, onNavigate, scanning, finishedAt, onScan, collap
             <button
               onClick={onScan}
               disabled={scanning}
+              data-tour="scan"
               aria-label={scanLabel}
               className="grid size-10 place-items-center rounded-[10px] border border-line bg-surface hover:bg-subtle disabled:opacity-60 [@media(max-height:740px)]:size-8"
             >
@@ -182,6 +150,7 @@ export function Sidebar({ page, onNavigate, scanning, finishedAt, onScan, collap
             <button
               onClick={onScan}
               disabled={scanning}
+              data-tour="scan"
               className="flex h-10 w-full items-center gap-2.5 rounded-[10px] border border-line bg-surface px-3 text-left text-body font-medium hover:bg-subtle disabled:opacity-60"
             >
               {scanIcon}
@@ -190,7 +159,7 @@ export function Sidebar({ page, onNavigate, scanning, finishedAt, onScan, collap
             <p className="mt-2 px-1 pb-2 text-secondary text-muted">{lastScan}</p>
           </>
         )}
-        <NavButton item={SETTINGS_ITEM} active={page === "settings"} rail={rail} onClick={() => onNavigate("settings")} />
+        <span data-tour="settings" className={rail ? "flex justify-center" : "block"}><NavButton item={SETTINGS_ITEM} active={page === "settings"} rail={rail} onClick={() => onNavigate("settings")} /></span>
         {!inTauri &&
           (rail ? (
             <Tooltip label="Sample data: this is a preview, not this PC">

@@ -18,7 +18,7 @@ import { Card } from "../components/ui/card";
 import { Progress } from "../components/ui/progress";
 import { Skeleton } from "../components/ui/skeleton";
 import { Badge } from "../components/ui/badge";
-import { Tooltip } from "../components/ui/tooltip";
+import { cn } from "../lib/cn";
 import {
   LOW_DISK_RATIO,
   WORN_BATTERY,
@@ -47,7 +47,9 @@ function Tile({
   sub,
   visual,
   footer,
+  className,
 }: {
+  className?: string;
   icon: FluentIcon;
   title: string;
   focusId?: string;
@@ -62,7 +64,7 @@ function Tile({
 }) {
   const { load: reload } = useSys();
   return (
-    <Card className="flex flex-col p-4" data-focus-id={focusId}>
+    <Card className={cn("flex flex-col p-5", className)} data-focus-id={focusId}>
       <div className="flex items-center gap-2.5">
         <span className="grid size-8 place-items-center rounded-[10px] bg-tile text-tile-ink">
           <Icon fontSize={20} aria-hidden />
@@ -78,12 +80,14 @@ function Tile({
         </div>
       ) : load.status === "ok" ? (
         <>
-          <div title={bigTitle} className="mt-3 truncate text-metric font-semibold tracking-tight">
-            {big}
-          </div>
-          <div className="mt-0.5 text-body text-muted">{sub}</div>
-          {visual && <div className="mt-3">{visual}</div>}
-          {footer && <div className="mt-auto flex min-h-8 items-center pt-3">{footer}</div>}
+          {big !== undefined && (
+            <div title={bigTitle} className="mt-4 truncate text-metric font-semibold tracking-tight">
+              {big}
+            </div>
+          )}
+          {sub !== undefined && <div className="mt-1 text-body text-muted">{sub}</div>}
+          {visual && <div className={big !== undefined ? "mt-4" : "mt-4"}>{visual}</div>}
+          {footer && <div className="mt-auto flex items-center gap-2 pt-5">{footer}</div>}
         </>
       ) : (
         <div aria-hidden className="mt-3">
@@ -140,6 +144,23 @@ function MiniBreakdown({ u }: { u: DiskUsage }) {
   );
 }
 
+/** Label over value, for spec sheets. Values truncate with the full text on hover. */
+function Facts({ items, cols = 2 }: { items: { label: string; value: ReactNode; title?: string; sub?: ReactNode }[]; cols?: 1 | 2 }) {
+  return (
+    <dl className={cn("grid gap-x-6 gap-y-4", cols === 2 ? "grid-cols-2" : "grid-cols-1")}>
+      {items.map((f) => (
+        <div key={f.label} className="min-w-0">
+          <dt className="text-caption font-medium text-muted">{f.label}</dt>
+          <dd title={f.title} className="mt-0.5 truncate text-card font-semibold">
+            {f.value}
+          </dd>
+          {f.sub && <dd className="truncate text-secondary text-muted">{f.sub}</dd>}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export function HardwarePage() {
   const { data, load } = useSys();
   const { go } = useNav();
@@ -189,35 +210,24 @@ export function HardwarePage() {
         </Button>
       }
     >
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] gap-4">
+      <div className="grid grid-cols-3 gap-4">
         <Tile
           icon={DeveloperBoardRegular}
-          title="CPU"
+          title="This PC"
+          className={showBattery ? "col-span-2" : "col-span-3"}
           load={hw}
           what="hardware info"
           cmd="get_hardware"
-          value={h && shortCpu(h.cpu)}
-          bigTitle={h?.cpu}
-          sub={h && cpuSub(h.cpu, h.cpuCores, h.cpuThreads)}
-        />
-        <Tile
-          icon={DesktopRegular}
-          title="System"
-          load={hw}
-          what="hardware info"
-          cmd="get_hardware"
-          value={h && h.os.replace(/^Microsoft\s+/i, "")}
-          bigTitle={h?.os}
-          sub={
+          visual={
             h && (
-              <span className="flex min-w-0 gap-1">
-                <span className="truncate">{h.device}, BIOS</span>
-                <Tooltip label={h.biosVersion || "unknown"} side="top">
-                  <span tabIndex={0} className="truncate">
-                    {(h.biosVersion || "unknown").split(/[\s(]/)[0]}
-                  </span>
-                </Tooltip>
-              </span>
+              <Facts
+                items={[
+                  { label: "Processor", value: shortCpu(h.cpu), title: h.cpu, sub: cpuSub(h.cpu, h.cpuCores, h.cpuThreads) },
+                  { label: "Windows", value: h.os.replace(/^Microsoft\s+/i, ""), title: h.os },
+                  { label: "Device", value: h.device, title: h.device },
+                  { label: "BIOS", value: h.biosVersion || "Unknown", title: h.biosVersion },
+                ]}
+              />
             )
           }
         />
@@ -252,7 +262,7 @@ export function HardwarePage() {
         )}
       </div>
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(17rem,1fr))] gap-4">
+      <div className="grid grid-cols-3 gap-4">
         <Tile
           icon={DesktopRegular}
           title="Graphics"
@@ -286,7 +296,17 @@ export function HardwarePage() {
             (() => {
               const list = realGpus(h).length ? realGpus(h) : h.gpus;
               return (
-                <ul className="divide-y divide-line" aria-label="Graphics adapters">
+<div className="space-y-4">
+                {gpu && (
+                  <Facts
+                    items={[
+                      { label: "Video memory", value: gpu.dedicatedBytes > 0 ? formatGB(gpu.dedicatedBytes) : "Shared with RAM" },
+                      { label: "Driver date", value: gpu.driverDate ? gpu.driverDate.slice(0, 10) : "Not reported" },
+                    ]}
+                  />
+                )}
+                                {list.length > 1 && (
+                <ul className="divide-y divide-line border-t border-line" aria-label="Graphics adapters">
                   {list.slice(0, 2).map((g, i) => (
                     <li key={i} className="flex items-center justify-between gap-2 py-1.5 text-secondary">
                       <span className="truncate" title={g.name}>
@@ -297,6 +317,8 @@ export function HardwarePage() {
                   ))}
                   {list.length > 2 && <li className="py-1.5 text-secondary text-muted">+{list.length - 2} more</li>}
                 </ul>
+                )}
+                </div>
               );
             })()
           }
@@ -403,8 +425,9 @@ export function HardwarePage() {
                 <ArrowRightRegular fontSize={16} aria-hidden />
               </Button>
             ) : (
-              <Button variant="ghost" size="sm" onClick={() => go("storage", undefined, "hardware")}>
-                Open Storage Cleaner
+              <Button variant="outline" size="sm" onClick={() => go("storage", undefined, "hardware")}>
+                Storage Cleaner
+                <ArrowRightRegular fontSize={16} aria-hidden />
               </Button>
             )
           }

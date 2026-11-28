@@ -19,6 +19,7 @@ import { Page } from "../components/Page";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Badge } from "../components/ui/badge";
+import { Select } from "../components/ui/select";
 import { Switch } from "../components/ui/switch";
 import { Segmented } from "../components/ui/segmented";
 import { ActionBar } from "../components/ui/action-bar";
@@ -246,7 +247,7 @@ function GpuPrefCard({
                   onChange={(e) => setExe(e.target.value)}
                   placeholder="Paste the full path, for example C:\Games\Game\game.exe"
                   aria-label="App .exe path"
-                  className="h-10 min-w-[16rem] flex-1 rounded-[10px] border border-line bg-surface px-3 font-code text-secondary placeholder:font-sans placeholder:text-muted"
+                  className="h-9 min-w-[16rem] flex-1 rounded-[10px] border border-line bg-surface px-3 font-code text-secondary placeholder:font-sans placeholder:text-muted"
                 />
                 <Segmented label="GPU preference for new app" value={pref} items={GPU_ITEMS} onChange={setPref} />
                 <Button type="submit" variant="outline" disabled={!exe.trim()}>
@@ -387,25 +388,22 @@ export function GamingPage() {
                   }
                   focusId="power-mode"
                 >
-                  <select
-                    aria-label="Power mode"
+                  <Select<Mode | "unknown">
+                    label="Power mode"
                     value={st.power.mode}
-                    onChange={(e) => {
-                      const mode = e.currentTarget.value as Mode;
+                    onChange={(m) => {
+                      if (m === "unknown") return;
+                      const mode = m;
                       const label = `Set power mode to ${MODE_LABEL[mode]}`;
                       send(label, [{ label, detail: `Now: ${MODE_LABEL[st.power.mode]}` }], [{ kind: "powerMode", mode }]);
                     }}
-                    className="h-10 min-w-[11rem] shrink-0 rounded-[10px] border border-line bg-surface px-2.5 text-body"
-                  >
-                    {st.power.mode === "unknown" && (
-                      <option value="unknown" disabled>
-                        Unknown
-                      </option>
-                    )}
-                    <option value="best_performance">Best performance</option>
-                    <option value="balanced">Balanced</option>
-                    <option value="best_efficiency">Best power efficiency</option>
-                  </select>
+                    options={[
+                      ...(st.power.mode === "unknown" ? [{ value: "unknown" as const, label: "Unknown", disabled: true }] : []),
+                      { value: "best_performance", label: "Best performance", hint: "Games" },
+                      { value: "balanced", label: "Balanced" },
+                      { value: "best_efficiency", label: "Best power efficiency", hint: "Battery" },
+                    ]}
+                  />
                 </SettingRow>
                 {powerHoldsBack(st.power) && (
                   <li role="note" className="px-4 py-3 text-secondary text-warning">

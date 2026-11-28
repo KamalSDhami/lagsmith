@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { OpenRegular } from "@fluentui/react-icons";
 import { Page, SectionTitle } from "../components/Page";
+import { replayTour } from "../components/Tour";
 import { Card } from "../components/ui/card";
 import { Segmented } from "../components/ui/segmented";
 import { ThresholdStepper } from "../components/ui/stepper";
@@ -13,7 +14,7 @@ import pkg from "../../package.json";
 /** One settings row: label + one-line description left, control right, min height 56 (spec 9.10). */
 function Row({ label, description, children, id }: { label: string; description?: ReactNode; children?: ReactNode; id?: string }) {
   return (
-    <div id={id} className="flex min-h-14 items-center justify-between gap-6 px-4 py-3">
+    <div id={id} className="flex min-h-16 items-center justify-between gap-8 px-5 py-3.5">
       <div className="min-w-0">
         <p className="text-body font-medium">{label}</p>
         {description && <p className="text-secondary text-muted">{description}</p>}
@@ -120,6 +121,11 @@ export function SettingsPage() {
         </Section>
 
         <Section title="About">
+          <Row label="Welcome tour" description="A short walk through the main parts of Lagsmith.">
+            <Button variant="outline" size="sm" onClick={replayTour}>
+              Show tour
+            </Button>
+          </Row>
           <Row label="Version">
             <span className="tnum text-body text-muted">{pkg.version}</span>
           </Row>
