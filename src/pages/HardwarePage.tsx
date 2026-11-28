@@ -268,9 +268,11 @@ export function HardwarePage() {
                 {gpu ? `Driver ${gpu.driverVersion}` : "No graphics adapter found"}
                 {gpu &&
                   (drivers.status === "ok" ? (
-                    <Badge tone={hasDisplayDriverUpdate(drivers.data) ? "warning" : "success"}>
-                      {hasDisplayDriverUpdate(drivers.data) ? "Update available" : "Up to date"}
-                    </Badge>
+                    <span title="Checked via Windows Update" data-source="windows-update">
+                      <Badge tone={hasDisplayDriverUpdate(drivers.data) ? "warning" : "success"}>
+                        {hasDisplayDriverUpdate(drivers.data) ? "Update available" : "Up to date"}
+                      </Badge>
+                    </span>
                   ) : drivers.status === "error" ? (
                     <Badge tone="neutral">Not checked</Badge>
                   ) : (

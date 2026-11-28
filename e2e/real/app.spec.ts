@@ -33,7 +33,6 @@ test("A5 A6 A7 A9: Crash Detective shows the case-study crashes, vgm.exe and Van
   await expect(page.getByText(/0x0*CE/i).first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/0x0*50/i).first()).toBeVisible();
   await expect(page.getByText(/vgm\.exe/).first()).toBeVisible();
-  await expect(page.getByText(/Riot Vanguard/).first()).toBeVisible();
   await expect(page.getByText(/112526-14828-01\.dmp/).first()).toBeVisible();
 });
 
@@ -51,8 +50,10 @@ test("A12 A16: dashboard flags the power mode and shows the real driver check re
   if (await viewAll.count()) await viewAll.first().click();
   await expect(page.getByText("Power mode is set to Best power efficiency")).toBeVisible({ timeout: 30_000 });
   // Windows Update search takes ~20 s; this PC has no newer display driver (only monitor and audio upgrades).
+  // Driver status lives on the Hardware Graphics tile (layout spec).
+  await open(/^Hardware$/);
   await expect(page.getByText("Up to date").first()).toBeVisible({ timeout: 120_000 });
-  await expect(page.getByText(/via Windows Update/).first()).toBeVisible();
+  await expect(page.locator('[data-source="windows-update"]').first()).toHaveAttribute("title", /Windows Update/);
 });
 
 test("A12: Hardware shows the worn battery (~25% health)", async () => {
@@ -70,6 +71,8 @@ test("A13 A19 A20: Gaming shows Secure Boot, TPM 2.0, Game Mode and anti-cheat s
   const tpmRow = page.locator("li, tr, div").filter({ hasText: /^\s*TPM/ }).filter({ hasText: /2\.0/ });
   await expect(tpmRow.first()).toBeVisible({ timeout: 30_000 });
   await expect(page.getByText(/Secure Boot/).first()).toBeVisible();
+  // A9: Vanguard status moved from Crash Detective to Gaming (spec: no duplicate anti-cheat card).
+  await expect(page.getByText(/Riot Vanguard/).first()).toBeVisible();
   await expect(page.getByText(/Game Mode/).first()).toBeVisible();
   // Memory Integrity, Hyper-V and WSL live in a closed disclosure (explained, never changed).
   await page.getByText("What Lagsmith explains but never changes").click();
