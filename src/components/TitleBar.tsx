@@ -27,6 +27,16 @@ export function TitleBar() {
     if (!inTauri) return;
     let off: (() => void) | undefined;
     void getWin().then(async (w) => {
+      // First open on a small screen (e.g. 1366x768 with a taskbar): the default 1366x700 window plus borders
+      // doesn't fit the work area, so start maximized instead of spilling past the screen edge.
+      try {
+        const { currentMonitor } = await import("@tauri-apps/api/window");
+        const m = await currentMonitor();
+        const size = await w.outerSize();
+        if (m && (size.width >= m.workArea.size.width || size.height >= m.workArea.size.height)) await w.maximize();
+      } catch {
+        /* monitor info unavailable: keep the configured size */
+      }
       setMax(await w.isMaximized());
       off = await w.onResized(async () => setMax(await w.isMaximized()));
     });
