@@ -60,7 +60,7 @@ function Tile({
   state?: TileState;
 }) {
   return (
-    <Card className="group relative flex h-34 flex-col gap-1 p-4 text-left transition-colors hover:border-strong">
+    <Card className="group relative flex h-36 flex-col gap-1 p-4 text-left transition-colors hover:border-strong">
       <button onClick={onOpen} aria-label={label} className="absolute inset-0 z-[1] rounded-[16px]" />
       <div className="flex items-center gap-2.5">
         <span className={cn("grid size-8 shrink-0 place-items-center rounded-[10px]", danger ? "bg-danger-soft text-danger" : "bg-tile text-tile-ink")}>
@@ -90,8 +90,8 @@ function Tile({
       )}
       {!state?.loading && !state?.error && (
         <>
-          <div className="mt-1 truncate text-metric font-semibold tracking-tight">{value}</div>
-          <div className="truncate text-secondary text-muted">{sub}</div>
+          <div className="mt-1 shrink-0 truncate text-metric font-semibold tracking-tight">{value}</div>
+          <div className="shrink-0 truncate text-secondary text-muted">{sub}</div>
           <div className="mt-auto flex h-6 items-center gap-2">{chip}</div>
         </>
       )}

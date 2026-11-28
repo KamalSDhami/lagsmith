@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 27 Nov 2026 (handoff to Claude)
+**Last updated:** 28 Nov 2026 (page layouts per LAYOUT-SPEC built: Dashboard fit, all other pages flow; Fluent icons and tokens everywhere; Resolved findings, Crash vgk.sys advice, Memory clean and auto-clean, staged ActionBar lists)
 **Current goal:** Admin helper, `dbgeng.dll` dump analysis, C4 GPU preference per game, and A18 compressed CBS `.cab` SFC fallback built and verified (all changes currently uncommitted in working tree: 34 modified, 5 untracked). Next: commit WIP, owner interactive UAC test (`scripts/test-admin.ps1`), C8/C9, and release NSIS build.
 
 ## Overall

@@ -7,9 +7,9 @@ export function ScanHero({ onScan, scanning, finishedAt }: { onScan: () => void;
   return (
     <section
       aria-labelledby="scan-title"
-      className="flex h-22 shrink-0 items-center gap-4 rounded-[16px] border border-line bg-accent-soft px-5"
+      className="flex h-20 shrink-0 items-center gap-4 rounded-[16px] border border-line bg-accent-soft px-5"
     >
-      <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-[12px] bg-surface text-accent">
+      <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-[12px] bg-surface text-accent">
         <LaptopRegular fontSize={32} />
       </span>
       <div className="min-w-0 flex-1">

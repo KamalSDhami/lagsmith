@@ -74,7 +74,7 @@ test("crash range filters counts, timeline and lists by their own timestamps", a
   await expect(page.getByText("0x116")).toBeVisible();
   await expect(page.getByText("old_game.exe")).toBeVisible();
 
-  await page.getByRole("tab", { name: "Last 7 days" }).click();
+  await page.getByRole("radio", { name: "Last 7 days" }).click();
   await expect(legend).toContainText(/Blue screen\s*2/);
   await expect(legend).toContainText(/App crash\s*2/);
   await expect(page.getByText("0x116")).toHaveCount(0);
@@ -85,7 +85,7 @@ test("crash range filters counts, timeline and lists by their own timestamps", a
   await expect(legend).toContainText("30 days, no dates");
   await expectFits(page);
 
-  await page.getByRole("tab", { name: "Last 30 days" }).click();
+  await page.getByRole("radio", { name: "Last 30 days" }).click();
   await expect(legend).toContainText(/Blue screen\s*3/);
 });
 
@@ -93,7 +93,7 @@ test("7 days is the dashboard window: the dashboard and the 7-day range agree", 
   await open(page, "fixture=oldcrash");
   await expect(page.getByText("2 blue screens").first()).toBeVisible();
   await page.getByRole("button", { name: /Stability: open Crash Detective/ }).click();
-  await page.getByRole("tab", { name: "Last 7 days" }).click();
+  await page.getByRole("radio", { name: "Last 7 days" }).click();
   await expect(page.getByRole("list", { name: "Legend" })).toContainText(/Blue screen\s*2/);
 });
 
@@ -101,7 +101,7 @@ test("startup anti-cheat rows stay locked and the machine-wide wording is honest
   await open(page);
   await nav(page, "Startup Manager");
   const vg = page.getByTestId("startup-hklm-vanguard");
-  await expect(vg).toContainText("Lagsmith never changes anti-cheat software");
+  await expect(vg).toContainText("Never changed by Lagsmith");
   await expect(vg.getByRole("switch")).toHaveCount(0);
   await expect(page.getByTestId("startup-hklm-securityhealth").getByRole("switch")).toHaveCount(0);
   await expect(page.getByText(/coming soon/i)).toHaveCount(0);

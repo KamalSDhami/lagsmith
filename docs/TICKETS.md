@@ -24,7 +24,7 @@ Pending, active, and completed work. Update status when something moves.
 | APP-3 | Rust scan modules: hardware, storage, stability, startup, memory, security, drivers | P0 | done | Verified by unit + live + real CDP tests |
 | APP-4 | Dashboard UI matching the approved light design | P0 | done | Built and verified |
 | APP-5 | Memory page (read-only, honest note about RAM cleaning) | P0 | done | Verified in `e2e/real` (no anti-cheat rows) |
-| APP-6 | Make all screens fit 1366x700 without scrolling | P0 | done | Verified by `expectFits` across 42 mock tests |
+| APP-6 | Dashboard fits 1366x700; every other page flows with no nested scroll (LAYOUT-SPEC 2.1) | P0 | done | `expectFits` checks both models in `e2e/mock` |
 | APP-7 | Ponytail code review pass | P0 | done | Completed 26 Nov; all high-priority findings fixed |
 | APP-8 | Security & Condom audit of IPC, pipe helper, capabilities, anti-cheat | P0 | done | Completed 26 Nov; all findings fixed |
 | APP-9 | Fix review and audit findings | P0 | done | 56 Cargo + 43 mock + 12 real tests green |

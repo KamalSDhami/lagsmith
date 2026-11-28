@@ -132,12 +132,12 @@ function Step({
   );
 }
 
-function RunResult({ run }: { run: AdminRunResult | undefined }) {
+function RunResult({ run, label }: { run: AdminRunResult | undefined; label?: string }) {
   if (!run) return <p className="text-body text-muted">Not run in this session.</p>;
   const meta = outcomeMeta(run.result.outcome);
   const exitHex = formatExitHex(run.result.exitCode);
   return (
-    <div role={run.result.ok ? undefined : "alert"}>
+    <div role={run.result.ok ? undefined : "alert"} aria-label={label}>
       <div className="flex items-center gap-2">
         <Badge tone={meta.tone}>{meta.label}</Badge>
         <span className="text-secondary text-muted" title={formatTime(run.finishedAt)}>
@@ -146,6 +146,7 @@ function RunResult({ run }: { run: AdminRunResult | undefined }) {
         {exitHex && <span className="tnum text-caption text-muted">Exit {exitHex}</span>}
       </div>
       <p className={run.result.ok ? "mt-1 text-body text-muted" : "mt-1 text-body text-danger"}>{run.result.message}</p>
+      <p className="mt-1 text-caption text-muted">Source: this session</p>
     </div>
   );
 }
@@ -196,12 +197,12 @@ export function RepairPage() {
           primary={!dismNext}
           result={
             sfcSession ? (
-              <RunResult run={sfcSession} />
+              <section aria-label="Last SFC result"><RunResult run={sfcSession} /></section>
             ) : (
               <Show load={data.get_system} what="the last SFC result" onRetry={() => load("get_system")}>
                 {(s) =>
                   s.lastSfc ? (
-                    <div aria-label="Last SFC result">
+                    <section aria-label="Last SFC result">
                       <div className="flex items-center gap-2">
                         <Badge tone={SFC_OUTCOME[s.lastSfc.outcome].tone}>{SFC_OUTCOME[s.lastSfc.outcome].label}</Badge>
                         <span className="text-secondary text-muted" title={formatTime(s.lastSfc.time)}>
@@ -209,7 +210,7 @@ export function RepairPage() {
                         </span>
                       </div>
                       <p className="mt-1 text-body text-muted">{SFC_OUTCOME[s.lastSfc.outcome].text} Source: CBS log.</p>
-                    </div>
+                    </section>
                   ) : (
                     <p className="text-body text-muted">Not run yet.</p>
                   )
@@ -218,7 +219,7 @@ export function RepairPage() {
             )
           }
         />
-        <Step {...common(DISM)} primary={dismNext} result={<RunResult run={admin.results["dism-restorehealth"]} />} />
+        <Step {...common(DISM)} primary={dismNext} result={<section aria-label="Last DISM result"><RunResult run={admin.results["dism-restorehealth"]} /></section>} />
       </Card>
     </Page>
   );

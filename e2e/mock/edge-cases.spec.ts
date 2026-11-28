@@ -30,7 +30,8 @@ test("bugcheck 41 blue screen without a dump", async ({ page }) => {
   await open(page, "fixture=bugcheck41");
   await nav(page, "Crash Detective");
   await expect(page.getByText("0x133")).toBeVisible();
-  await expect(page.getByText(/No dump saved/)).toBeVisible();
+  await expect(page.getByText(/No dump saved/).first()).toBeVisible();
+  await page.getByRole("button", { name: /^Dump files/ }).click();
   await expect(page.getByText("No crash dumps on this PC.")).toBeVisible();
   await expectFits(page);
 });
@@ -80,8 +81,8 @@ test("empty lists show empty states", async ({ page }) => {
   await nav(page, "Hardware");
   await expect(page.getByText("No graphics adapter found").first()).toBeVisible();
   await nav(page, "Storage Cleaner");
-  await expect(page.getByText("Nothing in this category.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Review items" })).toBeDisabled();
+  await expect(page.getByText("Nothing to clean right now.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Pending changes" })).toHaveCount(0);
 });
 
 test("VALORANT requirements failing: Gaming note and dashboard finding", async ({ page }) => {
@@ -109,7 +110,7 @@ test("locked anti-cheat startup rows have no toggle", async ({ page }) => {
   const row = page.getByTestId("startup-hklm-vanguard");
   await expect(row).toHaveAttribute("data-locked", "true");
   await expect(row.getByRole("switch")).toHaveCount(0);
-  await expect(row).toContainText("Lagsmith never changes anti-cheat software");
+  await expect(row).toContainText("Never changed by Lagsmith");
   // Every row that mentions an anti-cheat is locked.
   for (const r of await page.getByRole("list", { name: "Startup apps" }).getByRole("listitem").all()) {
     const text = (await r.textContent()) ?? "";
@@ -124,7 +125,7 @@ test("anti-cheat entries with compound names are locked even when Rust says canT
     const row = page.getByTestId(`startup-${id}`);
     await expect(row).toHaveAttribute("data-locked", "true");
     await expect(row.getByRole("switch")).toHaveCount(0);
-    await expect(row).toContainText("Lagsmith never changes anti-cheat software");
+    await expect(row).toContainText("Never changed by Lagsmith");
   }
   // A normal HKCU entry still has its switch.
   await expect(page.getByTestId("startup-hkcu-steam").getByRole("switch")).toHaveCount(1);
@@ -146,7 +147,7 @@ test("power mode Best power efficiency while plugged in: finding and Gaming note
   await showAllFindings(page);
   const row = page.getByRole("listitem").filter({ hasText: "Power mode is set to Best power efficiency" });
   await expect(row).toBeVisible();
-  await expect(row).toContainText("Windows is limiting performance even though you're plugged in.");
+  await expect(row).toContainText("Plugged in on Best power efficiency");
   await expect(row).toContainText("Windows power settings");
   await row.getByRole("button", { name: "Fix in Gaming Mode" }).click();
   await expect(page.getByRole("heading", { name: "Gaming Mode", level: 1 })).toBeVisible();

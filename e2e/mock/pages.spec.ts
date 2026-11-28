@@ -10,7 +10,7 @@ test("dashboard", async ({ page }) => {
   await expect(page.getByText("12.2 GB free").first()).toBeVisible();
   await expect(page.getByText("of 158.6 GB (C:)")).toBeVisible();
   await expect(page.getByText("Intel UHD 620")).toBeVisible();
-  await expect(page.getByText("1 stick · Single channel")).toBeVisible();
+  await expect(page.getByText("1 stick, Single channel")).toBeVisible();
   await expect(page.getByText("4 apps")).toBeVisible();
   await expect(page.getByText("Up to date")).toBeVisible();
   await expect(page.getByText("Recent blue screens")).toBeVisible();
@@ -23,7 +23,7 @@ test("dashboard", async ({ page }) => {
 test("scan PC runs every step and ends with a summary", async ({ page }) => {
   await open(page, "", 400);
   await page.getByRole("button", { name: "Scan Now" }).click();
-  await expect(page.getByRole("heading", { name: "Scanning your PC…" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Scanning your PC" })).toBeVisible();
   await expect(page.getByRole("progressbar", { name: "Scan progress" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Cancel scan" })).toBeVisible();
   await expectFits(page);
@@ -60,7 +60,9 @@ test("crash detective", async ({ page }) => {
   await expect(page.getByText("112526-10921-01.dmp")).toBeVisible();
   await expect(page.getByRole("button", { name: "Analyze dumps" })).toBeEnabled();
   await expect(page.getByText(/coming next build/)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Riot Vanguard running" })).toBeVisible();
+  // How to fix opens inline on the newest crash, never in a dialog.
+  await expect(page.getByRole("button", { name: "How to fix" }).first()).toHaveAttribute("aria-expanded", "true");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("img", { name: /days with events/ })).toBeVisible();
   await expectFits(page);
 });
@@ -69,19 +71,20 @@ test("hardware", async ({ page }) => {
   await open(page);
   await nav(page, "Hardware");
   await expect(page.getByText("Intel Core i7-8650U")).toBeVisible();
-  await expect(page.getByText("4 cores · 8 threads")).toBeVisible();
-  await expect(page.getByText(/BIOS N24ET81W/)).toBeVisible();
-  await expect(page.getByText("1 stick of 2 slots · Single channel")).toBeVisible();
-  await expect(page.getByText("Managed by Windows")).toBeVisible();
-  await expect(page.getByText("No battery data")).toBeVisible();
-  await expect(page.getByText(/single 8 GB stick/)).toBeVisible();
+  await expect(page.getByText(/4 cores, 8 threads/)).toBeVisible();
+  await expect(page.getByText("N24ET81W")).toBeVisible();
+  await expect(page.getByText("1 of 2 slots, Single channel")).toBeVisible();
+  await expect(page.getByText(/Page file 2.4 GB/)).toBeVisible();
+  // A PC without a battery gets no battery tile.
+  await expect(page.getByRole("heading", { name: "Battery" })).toHaveCount(0);
+  await expect(page.getByText(/Add a matching 8 GB stick/)).toBeVisible();
   await expectFits(page);
 });
 
 test("hardware shows battery figures only when they exist", async ({ page }) => {
   await open(page, "fixture=battery");
   await nav(page, "Hardware");
-  await expect(page.getByText("65% (Plugged in)")).toBeVisible();
+  await expect(page.getByText("65%", { exact: true })).toBeVisible();
   await expect(page.getByText("48 of 57 Wh design")).toBeVisible();
   await expect(page.getByText("Health 84%")).toBeVisible();
 });
@@ -91,7 +94,8 @@ test("memory", async ({ page }) => {
   await nav(page, "Memory");
   await expect(page.getByText("7.8 GB")).toBeVisible();
   await expect(page.getByText("Google Chrome")).toBeVisible();
-  await expect(page.getByText(/doesn't automatically 'clean' RAM/)).toBeVisible();
+  await expect(page.getByText(/doesn't automatically 'clean' RAM/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Clean memory" })).toBeEnabled();
   await expectFits(page);
 });
 
@@ -120,7 +124,7 @@ test("storage: clicking a row toggles it (the whole row is the target)", async (
   await open(page);
   await nav(page, "Storage Cleaner");
   const box = page.getByRole("checkbox", { name: "Select npm cache" });
-  await page.getByText("Developer cache (safe, refills itself)").first().click();
+  await page.getByText("npm cache", { exact: true }).click();
   await expect(box).not.toBeChecked();
   await expect(page.getByRole("button", { name: "Review 4 items" })).toBeVisible();
 });
@@ -130,7 +134,7 @@ test("startup manager", async ({ page }) => {
   await nav(page, "Startup Manager");
   await expect(page.getByRole("list", { name: "Startup apps" }).getByRole("listitem")).toHaveCount(9);
   await expect(page.getByText("Kapy Notes")).toBeVisible();
-  await expect(page.getByTestId("startup-hklm-securityhealth")).toContainText("Machine-wide entry: change it in Task Manager > Startup apps");
+  await expect(page.getByTestId("startup-hklm-securityhealth")).toContainText("Needs admin");
   await expect(page.getByText("Impact")).toHaveCount(0);
   await expectFits(page);
 });
@@ -175,6 +179,7 @@ test("debloat", async ({ page }) => {
   await nav(page, "Debloat");
   await expect(page.getByText("Get Help")).toBeVisible();
   await expect(page.getByText("Clipchamp")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Remove Get Help" })).toBeEnabled();
+  await expect(page.getByRole("checkbox", { name: "Select Get Help" })).not.toBeChecked();
+  await expect(page.getByRole("region", { name: "Pending changes" })).toHaveCount(0);
   await expectFits(page);
 });

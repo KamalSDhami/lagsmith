@@ -32,7 +32,7 @@ test("storage: review, apply, results; caches can't be undone", async ({ page })
   // Data re-read after the change.
   await expect(page.getByText("31.8 GB free of 158.6 GB")).toBeVisible();
   await nav(page, "History & Undo");
-  const set = page.getByRole("list", { name: "Change history" }).getByRole("listitem").first();
+  const set = page.getByRole("list", { name: /^Changes / }).getByRole("listitem").first();
   await expect(set).toContainText("Storage cleanup");
   await expect(set).toContainText("19.6 GB freed");
   await expect(set.getByRole("button", { name: "Undo" })).toBeDisabled();
@@ -44,6 +44,10 @@ test("startup: single-item review, apply, undo from results", async ({ page }) =
   const row = page.getByTestId("startup-hkcu-discord");
   await expect(row).toContainText("Off");
   await row.getByRole("switch", { name: "Start Discord with Windows" }).click();
+  // Staged: nothing changes and no dialog opens until Apply.
+  await expect(sheet(page)).toBeHidden();
+  await expect(row).toContainText("Will turn on");
+  await page.getByRole("button", { name: "Apply 1 change" }).click();
 
   const d = sheet(page);
   await expect(d).toContainText("1 change");
@@ -58,7 +62,7 @@ test("startup: single-item review, apply, undo from results", async ({ page }) =
   await expect(row.getByRole("switch")).toHaveAttribute("aria-checked", "false");
 
   await nav(page, "History & Undo");
-  const set = page.getByRole("list", { name: "Change history" }).getByRole("listitem").first();
+  const set = page.getByRole("list", { name: /^Changes / }).getByRole("listitem").first();
   await expect(set).toContainText("Undone");
   await expect(set.getByRole("button", { name: "Undo" })).toBeDisabled();
 });
@@ -85,7 +89,7 @@ test("gaming: optimize proposes only the settings that differ, undo from History
   await expect(page.getByRole("button", { name: "Already optimized" })).toBeDisabled();
 
   await nav(page, "History & Undo");
-  const set = page.getByRole("list", { name: "Change history" }).getByRole("listitem").first();
+  const set = page.getByRole("list", { name: /^Changes / }).getByRole("listitem").first();
   await expect(set).toContainText("Gaming optimization");
   await set.getByRole("button", { name: /Show details/ }).click();
   await expect(set).toContainText("Set power mode to Best performance");
@@ -138,8 +142,9 @@ test("Cancel changes nothing", async ({ page }) => {
   const sw = page.getByTestId("startup-hkcu-steam").getByRole("switch");
   await expect(sw).toHaveAttribute("aria-checked", "true");
   await sw.click();
-  await sheet(page).getByRole("button", { name: "Cancel" }).click();
-  await expect(sheet(page)).toBeHidden();
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await page.getByRole("button", { name: "Discard" }).click();
+  await expect(page.getByRole("region", { name: "Pending changes" })).toHaveCount(0);
   await expect(sw).toHaveAttribute("aria-checked", "true");
 
   await nav(page, "Gaming Mode");
@@ -168,9 +173,10 @@ test("locked startup rows explain why and have no toggle", async ({ page }) => {
   await open(page);
   await nav(page, "Startup Manager");
   await expect(page.getByTestId("startup-hklm-vanguard").getByRole("switch")).toHaveCount(0);
-  await expect(page.getByTestId("startup-hklm-vanguard")).toContainText("Lagsmith never changes anti-cheat software");
+  await expect(page.getByTestId("startup-hklm-vanguard")).toContainText("Never changed by Lagsmith");
+  await expect(page.getByTestId("startup-hklm-vanguard").getByTitle("Lagsmith never changes anti-cheat software")).toBeVisible();
   await expect(page.getByTestId("startup-hklm-securityhealth").getByRole("switch")).toHaveCount(0);
-  await expect(page.getByTestId("startup-hklm-securityhealth")).toContainText("Machine-wide entry: change it in Task Manager > Startup apps");
+  await expect(page.getByTestId("startup-hklm-securityhealth")).toContainText("Needs admin");
 });
 
 test("admin: SFC streams progress across navigation, locks other tasks, refreshes lastSfc", async ({ page }) => {
@@ -180,7 +186,7 @@ test("admin: SFC streams progress across navigation, locks other tasks, refreshe
 
   await page.getByRole("button", { name: "Run SFC" }).click();
   const sfcCard = page.getByTestId("admin-card-sfc");
-  await expect(sfcCard.getByRole("progressbar", { name: "Check System Files (SFC) progress" })).toBeVisible();
+  await expect(sfcCard.getByRole("progressbar", { name: "2. Check system files (SFC) progress" })).toBeVisible();
   await expect(sfcCard).toContainText("Verification 45% complete", { timeout: 5000 });
   await expect(page.getByRole("button", { name: /Waiting for SFC/ })).toHaveCount(2);
   await expect(page.getByTestId("admin-card-dism-restorehealth").getByRole("button")).toBeDisabled();
@@ -257,8 +263,15 @@ test("admin: Analyze dumps streams progress and displays suspect modules", async
   await page.getByRole("button", { name: "Analyze dumps" }).click();
 
   await expect(page.getByRole("progressbar", { name: "Dump analysis progress" })).toBeVisible();
+  const advice = page.getByTestId("vanguard-advice");
+  await expect(advice).toBeVisible({ timeout: 5000 });
+  await expect(advice).toContainText("Riot Vanguard (vgk.sys) was named in 2 of 2 dumps");
+  await expect(advice).toContainText("Lagsmith never changes Vanguard");
+  await expect(advice).toContainText("clean reinstall");
+  await expect(advice).not.toContainText(/corrupt/i);
+  await page.getByRole("button", { name: /^Dump files/ }).click();
   const list = page.getByRole("list", { name: "Analyzed crash dumps" });
-  await expect(list).toBeVisible({ timeout: 5000 });
+  await expect(list).toBeVisible();
   await expect(list).toContainText("112526-10921-01.dmp");
   await expect(list).toContainText("0xCE");
   await expect(list).toContainText("vgk.sys · unloaded");
@@ -291,12 +304,16 @@ test("admin: running protected game refuses admin tasks with alert", async ({ pa
   await expect(page.getByRole("alert")).toContainText("VALORANT is running");
 });
 
-test("gaming: per-app GPU preference goes through review and undo", async ({ page }) => {
+test("gaming: per-app GPU preference stages, goes through review and undo", async ({ page }) => {
   await open(page, "fixture=dualgpu");
   await nav(page, "Gaming Mode");
-  const select = page.getByRole("combobox", { name: "GPU preference for VALORANT" });
-  await expect(select).toHaveValue("power_saving");
-  await select.selectOption("high_performance");
+  const group = page.getByRole("radiogroup", { name: "GPU preference for VALORANT" });
+  await expect(group.getByRole("radio", { name: "Power saving" })).toHaveAttribute("aria-checked", "true");
+  await group.getByRole("radio", { name: "High performance" }).click();
+  // Staged into the bar, no dialog yet.
+  await expect(sheet(page)).toBeHidden();
+  await expect(page.getByRole("region", { name: "Pending changes" })).toContainText("1 GPU change");
+  await page.getByRole("button", { name: "Review and apply", exact: true }).click();
 
   const d = sheet(page);
   await expect(d.getByRole("heading", { name: "Review: Set GPU preference for VALORANT" })).toBeVisible();
@@ -305,22 +322,27 @@ test("gaming: per-app GPU preference goes through review and undo", async ({ pag
   await d.getByRole("button", { name: "Undo" }).click();
   await expect(d.getByRole("heading", { name: "Changes undone" })).toBeVisible();
   await d.getByRole("button", { name: "Close" }).click();
-  await expect(select).toHaveValue("power_saving");
+  await expect(group.getByRole("radio", { name: "Power saving" })).toHaveAttribute("aria-checked", "true");
 
-  // Add a custom .exe path through the Review sheet.
+  // Add a custom .exe path, stage it, review it.
+  await page.getByRole("button", { name: "Add a game" }).click();
   await page.getByRole("textbox", { name: "App .exe path" }).fill("D:\\Games\\Apex\\r5apex.exe");
   await page.getByRole("button", { name: "Set", exact: true }).click();
+  await page.getByRole("button", { name: "Review and apply", exact: true }).click();
   await expect(d.getByRole("heading", { name: "Review: Set GPU preference for r5apex" })).toBeVisible();
   await d.getByRole("button", { name: "Apply changes" }).click();
   await d.getByRole("button", { name: "Close" }).click();
-  await expect(page.getByRole("combobox", { name: "GPU preference for r5apex" })).toHaveValue("high_performance");
+  await expect(
+    page.getByRole("radiogroup", { name: "GPU preference for r5apex" }).getByRole("radio", { name: "High performance" }),
+  ).toHaveAttribute("aria-checked", "true");
   await expectFits(page);
 });
 
 test("debloat: removal review says it cannot be undone; result offers reinstall, History has no undo", async ({ page }) => {
   await open(page);
   await nav(page, "Debloat");
-  await page.getByRole("button", { name: "Remove Get Help" }).click();
+  await page.getByRole("checkbox", { name: "Select Get Help" }).check();
+  await page.getByRole("button", { name: "Remove 1 app" }).click();
 
   const d = sheet(page);
   await expect(d.getByRole("heading", { name: "Review: Remove Get Help" })).toBeVisible();
@@ -340,7 +362,7 @@ test("debloat: removal review says it cannot be undone; result offers reinstall,
   await expectFits(page);
 
   await nav(page, "History & Undo");
-  const set = page.getByRole("list", { name: "Change history" }).getByRole("listitem").first();
+  const set = page.getByRole("list", { name: /^Changes / }).getByRole("listitem").first();
   await expect(set).toContainText("Remove Get Help");
   await expect(set.getByRole("button", { name: "Undo" })).toBeDisabled();
   await set.getByRole("button", { name: /Show details/ }).click();
@@ -350,7 +372,8 @@ test("debloat: removal review says it cannot be undone; result offers reinstall,
 test("debloat: refused while a protected game runs, app stays listed", async ({ page }) => {
   await open(page, "fixture=gameRunning");
   await nav(page, "Debloat");
-  await page.getByRole("button", { name: "Remove Clipchamp" }).click();
+  await page.getByRole("checkbox", { name: "Select Clipchamp" }).check();
+  await page.getByRole("button", { name: "Remove 1 app" }).click();
   await sheet(page).getByRole("button", { name: "Apply changes" }).click();
   await expect(sheet(page).getByRole("alert")).toContainText("VALORANT is running");
   await sheet(page).getByRole("button", { name: "Close" }).click();
@@ -382,7 +405,7 @@ test("storage: move a WSL distro to D:, review warns about shutdown, undo moves 
   await expect(d.getByRole("button", { name: "Undo" })).toHaveCount(0);
   await d.getByRole("button", { name: "Close" }).click();
   await nav(page, "History & Undo");
-  const set = page.getByRole("list", { name: "Change history" }).getByRole("listitem").first();
+  const set = page.getByRole("list", { name: /^Changes / }).getByRole("listitem").first();
   await set.getByRole("button", { name: "Undo" }).click();
   const confirm = page.getByRole("dialog", { name: "Confirm undo" });
   await expect(confirm).toContainText("shuts that distro down first");

@@ -83,7 +83,7 @@ function Tile({
           </div>
           <div className="mt-0.5 text-body text-muted">{sub}</div>
           {visual && <div className="mt-3">{visual}</div>}
-          <div className="mt-auto flex min-h-8 items-center pt-3">{footer}</div>
+          {footer && <div className="mt-auto flex min-h-8 items-center pt-3">{footer}</div>}
         </>
       ) : (
         <div aria-hidden className="mt-3">
@@ -107,6 +107,11 @@ function shortCpu(name: string) {
     .replace(/\s+@.*$/, "")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function cpuSub(name: string, cores: number, threads: number) {
+  const ghz = /@\s*([\d.]+\s*GHz)/i.exec(name)?.[1];
+  return `${plural(cores, "core", "cores")}, ${plural(threads, "thread", "threads")}${ghz ? `, ${ghz} base` : ""}`;
 }
 
 const SEGMENTS: { key: keyof DiskUsage; label: string; cls: string }[] = [
@@ -193,7 +198,7 @@ export function HardwarePage() {
           cmd="get_hardware"
           value={h && shortCpu(h.cpu)}
           bigTitle={h?.cpu}
-          sub={h && `${plural(h.cpuCores, "core", "cores")}, ${plural(h.cpuThreads, "thread", "threads")}`}
+          sub={h && cpuSub(h.cpu, h.cpuCores, h.cpuThreads)}
         />
         <Tile
           icon={DesktopRegular}
