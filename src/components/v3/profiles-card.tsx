@@ -59,9 +59,12 @@ export function GameProfilesCard({ onPreset }: { onPreset: (p: Profile) => void 
     if (path && !/\.exe$/i.test(path)) return setError("The game path must end in .exe.");
     if (path.length > 260) return setError("The game path can be at most 260 characters.");
     if (profiles.length >= MAX_PROFILES) return setError(`You can have at most ${MAX_PROFILES} profiles.`);
-    if (await add({ id: newId(), name: n, exe: path || null, preset })) {
-      setName("");
-      setExe("");
+    // Clear the form now, not after the save returns, so typing the next profile is never wiped.
+    setName("");
+    setExe("");
+    if (!(await add({ id: newId(), name: n, exe: path || null, preset }))) {
+      setName((cur) => cur || name);
+      setExe((cur) => cur || exe);
     }
   };
 
