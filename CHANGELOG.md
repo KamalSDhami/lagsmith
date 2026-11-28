@@ -4,6 +4,15 @@ All notable changes are listed here. Format based on Keep a Changelog.
 
 ## Unreleased
 
+## 1.1.0 (29 November 2026)
+
+### Added
+- Game profiles: create up to 20 (name, optional game .exe, preset Off, Balanced or Competitive), switch the active one from the Dashboard, manage them in Gaming Mode. Lagsmith never launches or touches the game.
+- Website: About page, three guides, human sitemap, llms.txt and llms-full.txt, richer structured data.
+
+### Fixed
+- Adding profiles quickly no longer wipes what you typed.
+
 ## 1.0.0 (29 November 2026)
 
 ### Added
