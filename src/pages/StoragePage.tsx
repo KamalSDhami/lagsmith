@@ -119,7 +119,7 @@ function MoveDialog({
                 value={target}
                 onChange={(e) => setTarget(e.target.value)}
                 placeholder={"D:\\WSL\\Ubuntu"}
-                className="mt-1 h-10 w-full rounded-[10px] border border-line bg-surface px-3 text-body"
+                className="mt-1 h-9 w-full rounded-[10px] border border-line bg-surface px-3 text-body"
               />
               <p className="mt-1 text-[0.8125rem] text-muted">
                 {others.map((d) => `${d.letter} ${formatGB(d.freeBytes)} free`).join(" · ")}

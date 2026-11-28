@@ -99,7 +99,7 @@ function Step({
 }) {
   const { task, icon: Icon, title, desc, runLabel, runningLabel } = spec;
   return (
-    <section className="p-4" data-testid={`admin-card-${task}`} aria-label={title}>
+    <section className="p-5" data-testid={`admin-card-${task}`} aria-label={title}>
       <div className="flex flex-wrap items-start gap-4">
         <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-tile text-tile-ink">
           <Icon fontSize={22} aria-hidden />
@@ -123,7 +123,7 @@ function Step({
           )}
           {!isRunning && <div className="mt-3">{result}</div>}
         </div>
-        <Button variant={primary ? "primary" : "outline"} disabled={isRunning || blockedLabel !== null} onClick={() => onRun(task)} className="shrink-0">
+        <Button variant={primary ? "primary" : "outline"} disabled={isRunning || blockedLabel !== null} onClick={() => onRun(task)} className="w-48 shrink-0">
           <ShieldRegular fontSize={16} aria-hidden />
           {isRunning ? runningLabel : (blockedLabel ?? runLabel)}
         </Button>

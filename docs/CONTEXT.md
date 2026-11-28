@@ -23,6 +23,7 @@ Lagsmith: an open-source (MIT) Windows app (Tauri 2 + React) that diagnoses why 
 - **Code:** `scan/*` (diagnostics), `actions/*` (startup, Game Mode, Game Bar, power overlay, handle-based cache clean), `admin/*` (private DACL named pipe + `runas` launcher + `run_admin_task` Channel command).
 - **Elevated helper (`src-tauri/helper/`):** System32-only DLL loading, `protected::gate()`, strict arg allow-list (exit codes 2 to 5), pipe server verified as `lagsmith.exe`. Tasks: `restore-point`, `sfc`, `dism-restorehealth`, `analyze-dumps` (`dbgeng.dll`, resolves `vgk.sys`), `purge-standby` (`NtSetSystemInformation`, never run on this PC).
 - **Frontend:** `RepairPage.tsx` (SFC, DISM, Restore Point with live progress) and `CrashPage.tsx` ("Analyze dumps" + suspect driver display), coordinated by single-task lock in `useSystemData.ts`.
+- **UI shell (29 Nov):** `decorations: false` plus `TitleBar.tsx` (drag region, min/max/close; close calls `window.close()` so the CloseRequested admin guard still runs; window permissions in `capabilities/default.json`). `ui/select.tsx` replaces native `<select>` (tests read `data-value`). `Tour.tsx`: 4-step non-blocking welcome tour, `localStorage lagsmith.tour.v1`, hidden for `navigator.webdriver` unless `?tour=1`, replay in Settings.
 - **Bundling & Security:** `tauri.conf.json` sets strict CSP, `bundle.externalBin = ["binaries/lagsmith-helper"]`, `bundle.windows.nsis.installMode = "perMachine"`. Capabilities hold only `allow-<command>` (list in `build.rs`). No shell spawning from the UI.
 
 ## Remaining

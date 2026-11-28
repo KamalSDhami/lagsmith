@@ -144,7 +144,7 @@ test("gaming mode", async ({ page }) => {
   await nav(page, "Gaming Mode");
   await expect(page.getByRole("switch", { name: "Game Mode" })).toHaveAttribute("aria-checked", "true");
   await expect(page.getByRole("switch", { name: "Game Bar background recording" })).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByRole("combobox", { name: "Power mode" })).toHaveValue("balanced");
+  await expect(page.getByRole("combobox", { name: "Power mode" })).toHaveAttribute("data-value", "balanced");
   await expect(page.getByText("VALORANT readiness")).toBeVisible();
   await expect(page.getByText(/VAN9001/)).toHaveCount(0);
   // The explain-only notes sit in a disclosure that starts closed.
