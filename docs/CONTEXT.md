@@ -35,7 +35,7 @@ Lagsmith: an open-source (MIT) Windows app (Tauri 2 + React) that diagnoses why 
 - **Anti-cheat (`docs/ANTI-CHEAT.md`):** Never open game or anti-cheat processes (`protected.rs`), no drivers, never toggle HVCI/Secure Boot/TPM, refuse active changes during `is_game_session` (game or in-game anti-cheat service; tray icon doesn't block).
 - **RAM cleaning: manual button, plus optional auto-clean above a user-set % (off by default). Never a timer, never protected/system processes, never during a game session; auto-clean never purges standby.**
 - **Every number needs a source.** Review before change; undo after.
-- **UI:** clean SaaS look with Apple-style colour restraint, light mode first, no gradients/emoji/em dashes, fits 1366x768.
+- **UI (v3, 29 Nov):** owner's 12 mockups in `docs/references/v3/` are the target; spec `docs/V3-SPEC.md` (dark default, orange accent, hero art, real data only, no em dashes). Branch `ui/v3-redesign` (worktree `D:\Git\projects\system-ready-v3`). New backend: `get_perf`, `get_memory_history`, `get_app_icons`, memory `breakdown`, battery `cycleCount`. Mock tests on another port: `PW_PORT=1430 npx playwright test --project=mock`.
 
 ## Waiting on owner
 1. Manual UAC test (`scripts/test-admin.ps1`).
