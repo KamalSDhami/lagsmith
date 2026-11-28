@@ -355,8 +355,7 @@ export function GamingPage() {
                 src={controller}
                 alt=""
                 aria-hidden
-                className="art-blend pointer-events-none absolute top-1/2 left-1/2 w-[15rem] max-w-none -translate-x-1/2 -translate-y-1/2 select-none"
-                style={{ WebkitMaskImage: "radial-gradient(closest-side, #000 62%, transparent 100%)", maskImage: "radial-gradient(closest-side, #000 62%, transparent 100%)" }}
+                className="art-blend pointer-events-none absolute top-1/2 left-1/2 w-[11.5rem] max-w-none -translate-x-1/2 -translate-y-1/2 select-none"
               />
             </div>
             <div className="min-w-0 border-line p-5 @[56rem]:border-l">

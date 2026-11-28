@@ -46,9 +46,13 @@ test("A1 A11 A12: Hardware shows BIOS, cores and threads, page file, battery", a
 
 test("A12 A16: dashboard flags the power mode and shows the real driver check result", async () => {
   await open(/^Dashboard$/);
-  const viewAll = page.getByRole("button", { name: /View all/ });
-  if (await viewAll.count()) await viewAll.first().click();
-  await expect(page.getByText("Power mode is set to Best power efficiency")).toBeVisible({ timeout: 30_000 });
+  // Findings load after the dashboard; the list may cap rows behind "Show N more", so keep expanding until the row shows.
+  const row = page.getByText("Power mode is set to Best power efficiency");
+  await expect(async () => {
+    const more = page.getByRole("button", { name: /View all|Show \d+ more/ });
+    if (await more.count()) await more.first().click();
+    await expect(row).toBeVisible({ timeout: 1_000 });
+  }).toPass({ timeout: 30_000 });
   // Windows Update search takes ~20 s; this PC has no newer display driver (only monitor and audio upgrades).
   // Driver status lives on the Hardware Graphics tile (layout spec).
   await open(/^Hardware$/);
@@ -58,7 +62,8 @@ test("A12 A16: dashboard flags the power mode and shows the real driver check re
 
 test("A12: Hardware shows the worn battery (~25% health)", async () => {
   await open(/^Hardware$/);
-  await expect(page.getByText(/Health [1-3]\d%/).first()).toBeVisible({ timeout: 30_000 });
+  // v3: "Health" label with a separate percent pill in the Battery card.
+  await expect(page.locator('[data-focus-id="battery"]').getByText(/^[1-3]\d%$/).first()).toBeVisible({ timeout: 30_000 });
 });
 
 test("A17: Debloat shows the honest empty state on this PC", async () => {
