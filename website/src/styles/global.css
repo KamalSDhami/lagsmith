@@ -550,3 +550,14 @@ section.block {
 .why > img {
   mask-image: linear-gradient(90deg, transparent 0%, #000 8%, #000 82%, transparent 100%);
 }
+
+/* Buttons inside content pages keep their own colours (the .prose link style would recolour them). */
+.prose a.btn {
+  text-decoration: none;
+}
+.prose a.btn-light {
+  color: #111;
+}
+.prose a.btn-outline {
+  color: var(--ink);
+}
