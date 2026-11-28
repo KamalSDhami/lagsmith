@@ -21,3 +21,5 @@
 .prose a.btn-outline { color: var(--ink); }
 .prose .center { text-align: center; }
 @media (max-width: 640px) { .prose .toc ol { columns: 1; } .prose { padding-top: 32px; } }
+
+.prose td, .prose li, .prose p { overflow-wrap: anywhere; }

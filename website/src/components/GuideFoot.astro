@@ -1,0 +1,13 @@
+---
+import { GUIDES, REPO } from "../content/facts";
+const { current } = Astro.props as { current: string };
+const others = GUIDES.filter((g) => g.slug !== current);
+---
+
+<h2 id="related">Related guides</h2>
+<ul>
+  {others.map((g) => <li><a href={`/guides/${g.slug}`}>{g.title}</a></li>)}
+  <li><a href="/guides">All Lagsmith guides</a></li>
+  <li><a href="/docs">Lagsmith documentation</a></li>
+</ul>
+<p class="muted">Written by <a href="https://github.com/KamalSDhami" rel="noopener">KamalSDhami</a>, the author of Lagsmith. Updated 29 November 2026. Lagsmith is free and open source on <a href={REPO} rel="noopener">GitHub</a> and is not affiliated with Microsoft or Riot Games.</p>

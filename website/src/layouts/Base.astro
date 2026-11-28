@@ -9,13 +9,20 @@ interface Props {
   /** Extra JSON-LD objects for this page (FAQ, HowTo, Article...). */
   jsonLd?: object[];
   image?: string;
+  /** og:type. Use "article" for guides and the about page. */
+  ogType?: string;
+  /** Keep the page out of search indexes (404). */
+  noindex?: boolean;
+  /** Skip the automatic BreadcrumbList (404). */
+  noBreadcrumb?: boolean;
 }
-const { title, description, jsonLd = [], image = "/img/og.png" } = Astro.props;
+const { title, description, jsonLd = [], image = "/img/og.png", ogType = "website", noindex = false, noBreadcrumb = false } = Astro.props;
 const site = Astro.site!;
 const canonical = new URL(Astro.url.pathname.replace(/\/$/, "") || "/", site).href;
 const fullTitle = title === "Lagsmith" ? "Lagsmith: a cleaner, smoother Windows for gaming" : `${title} | Lagsmith`;
 const ogImage = new URL(image, site).href;
 const REPO = "https://github.com/KamalSDhami/lagsmith";
+const AUTHOR = { "@type": "Person", name: "KamalSDhami", url: "https://github.com/KamalSDhami" };
 
 // Structured data every page carries: who makes it and what it is (helps search engines and AI answer engines cite it).
 const base = [
@@ -32,8 +39,37 @@ const base = [
     url: site.href,
     downloadUrl: `${REPO}/releases`,
     codeRepository: REPO,
+    softwareVersion: "1.0.0",
+    datePublished: "2026-11-29",
+    fileSize: "2.4 MB",
+    screenshot: new URL("/img/hero-laptop.webp", site).href,
+    author: AUTHOR,
+    publisher: AUTHOR,
+    sameAs: [REPO],
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Lagsmith",
+    url: site.href,
   },
 ];
+
+// BreadcrumbList on every page except home (and 404): Home > Page, or Home > Guides > Guide.
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const crumbs: { name: string; href: string }[] = [{ name: "Home", href: "/" }];
+if (path.startsWith("/guides/")) crumbs.push({ name: "Guides", href: "/guides" });
+crumbs.push({ name: title, href: path });
+const breadcrumb =
+  path === "/" || noBreadcrumb
+    ? []
+    : [
+        {
+          "@context": "https://schema.org",
+          "@type": "BreadcrumbList",
+          itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: new URL(c.href, site).href })),
+        },
+      ];
 ---
 
 <!doctype html>
@@ -49,7 +85,11 @@ const base = [
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#0f1114" />
     <meta name="color-scheme" content="dark" />
-    <meta property="og:type" content="website" />
+    <meta name="author" content="KamalSDhami" />
+    {noindex && <meta name="robots" content="noindex" />}
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM summary" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="Lagsmith" />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
@@ -60,7 +100,7 @@ const base = [
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <link rel="preload" href="/img/mountains.webp" as="image" />
-    {[...base, ...jsonLd].map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
+    {[...base, ...breadcrumb, ...jsonLd].map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
