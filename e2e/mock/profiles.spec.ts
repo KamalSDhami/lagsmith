@@ -9,6 +9,7 @@ async function addProfile(page: Page, name: string, preset: string, exe = "") {
   await page.getByRole("combobox", { name: "New profile preset" }).click();
   await page.getByRole("option", { name: preset }).click();
   await page.getByRole("button", { name: "Add profile", exact: true }).click();
+  await expect(page.getByTestId(`profile-${name}`)).toBeVisible();
 }
 
 async function choose(page: Page, combo: string, option: string) {
@@ -48,6 +49,7 @@ test("create two profiles, switch on the Dashboard, play opens the preset, delet
   await expect(apex).toContainText("r5apex.exe");
   await expect(apex).not.toContainText("Games");
   await expect(apex).toContainText("Active"); // the first profile becomes active
+  await expect(stardew).toBeVisible(); // saving is async; a slow runner must not read it before it exists
   await expect(stardew).not.toContainText("Active");
   await expect(picker(page, "Competitive")).toHaveAttribute("aria-checked", "true");
 
