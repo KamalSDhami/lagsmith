@@ -375,7 +375,7 @@ let bgLooks = 0;
 
 // ---- App data: settings, findings (Resolved markers), saved dump analysis. In memory only. ----
 
-const DEFAULT_SETTINGS: Settings = { theme: "system", sidebarCollapsed: false, startWithWindows: false, autoClean: { enabled: false, thresholdPercent: 85 }, closeToTray: true };
+const DEFAULT_SETTINGS: Settings = { theme: "system", sidebarCollapsed: false, startWithWindows: false, autoClean: { enabled: false, thresholdPercent: 85 }, closeToTray: true, gameProfiles: [], activeProfile: null };
 let extraState: ExtraCommands | null = null;
 const opened: string[] = [];
 if (typeof window !== "undefined") (window as unknown as { __lagsmithOpened?: string[] }).__lagsmithOpened = opened; // tests read the links "opened"
@@ -425,11 +425,28 @@ function recordScan(report: ScanReport): FindingRecord[] {
   return structuredClone(list);
 }
 
+/** Same rules as prefs.rs `validate_profiles`. */
+function profileError(s: Settings): string | null {
+  const list = s.gameProfiles ?? [];
+  if (list.length > 20) return "You can have at most 20 game profiles";
+  for (const [i, p] of list.entries()) {
+    if (!p.id.trim() || list.findIndex((q) => q.id === p.id) !== i) return "Each game profile needs its own id";
+    const n = [...p.name.trim()].length;
+    if (n < 1 || n > 40) return "A game profile name must be 1 to 40 characters";
+    if (!["off", "balanced", "competitive"].includes(p.preset)) return "Unknown game profile preset";
+    if (p.exe !== null && (p.exe.length > 260 || !/\.exe$/i.test(p.exe))) return "The game .exe path must end in .exe and be at most 260 characters";
+  }
+  if (s.activeProfile != null && !list.some((p) => p.id === s.activeProfile)) return "The active game profile doesn't exist";
+  return null;
+}
+
 function mockSettings(s: Settings): Settings {
   const t = s.autoClean.thresholdPercent;
   if (!["light", "dark", "system"].includes(s.theme) || !Number.isInteger(t) || t < 60 || t > 95) {
     throw new Error("Auto-clean threshold must be between 60% and 95%");
   }
+  const err = profileError(s);
+  if (err) throw new Error(err);
   extra().get_settings = structuredClone(s);
   return structuredClone(s);
 }

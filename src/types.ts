@@ -122,6 +122,14 @@ export interface MemoryClean {
 }
 
 export type ThemeSetting = "light" | "dark" | "system";
+export type GamePreset = "off" | "balanced" | "competitive";
+/** A user-made game profile. `exe` is only stored as text: Lagsmith never reads or runs it. */
+export interface GameProfile {
+  id: string;
+  name: string; // 1 to 40 characters
+  exe: string | null; // full path ending in .exe, max 260 characters
+  preset: GamePreset;
+}
 export interface Settings {
   theme: ThemeSetting;
   sidebarCollapsed: boolean;
@@ -131,6 +139,10 @@ export interface Settings {
   autoClean: { enabled: boolean; thresholdPercent: number }; // 60 to 95
   /** On by default. Closing the window keeps Lagsmith in the tray and frees the window's memory. */
   closeToTray: boolean;
+  /** At most 20. */
+  gameProfiles: GameProfile[];
+  /** Id of one of gameProfiles, or null. */
+  activeProfile: string | null;
 }
 
 /** The ids deriveFindings emits. Rust refuses any other. */

@@ -33,6 +33,8 @@ import { IconTile } from "../components/ui/viz";
 import { Show } from "../components/Show";
 import { ProfilePicker, ValorantCard, type Profile } from "../components/v3/gaming-parts";
 import { Hint } from "../components/v3/storage-parts";
+import { GameProfilesCard } from "../components/v3/profiles-card";
+import { useSettings } from "../lib/settings";
 import { useReview, type ReviewItem } from "../components/Review";
 import { useFindingsStore } from "../lib/findings";
 import { hasDualGpu, powerHoldsBack, primaryGpu } from "../lib/derive";
@@ -289,7 +291,9 @@ export function GamingPage() {
   const s = sy.status === "ok" ? sy.data : undefined;
   const sec = data.get_security;
   const hw = value(data.get_hardware);
-  const [profile, setProfile] = useState<Profile>("competitive");
+  const { settings } = useSettings();
+  // Opened from the Dashboard play button: start on the active game profile's preset.
+  const [profile, setProfile] = useState<Profile>(() => settings.gameProfiles.find((p) => p.id === settings.activeProfile)?.preset ?? "competitive");
   const [pending, setPending] = useState<Record<string, GpuPref>>({});
   const [added, setAdded] = useState<{ name: string; exe: string }[]>([]);
 
@@ -393,6 +397,8 @@ export function GamingPage() {
             </div>
           </div>
         </Card>
+
+        <GameProfilesCard onPreset={setProfile} />
 
         <div className="grid items-start gap-4 @[56rem]:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <Card className="flex flex-col" aria-labelledby="opt-title">
