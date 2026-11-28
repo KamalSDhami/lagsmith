@@ -1,0 +1,21 @@
+.prose .lead { font-size: 1.1rem; color: var(--ink); }
+.prose .toc { margin-top: 24px; padding: 18px 22px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.prose .toc strong { display: block; margin-bottom: 8px; }
+.prose .toc ol { margin: 0; columns: 2; column-gap: 32px; }
+.prose .toc li { break-inside: avoid; }
+.prose h2, .prose h3 { scroll-margin-top: 90px; }
+.prose table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.95rem; display: block; overflow-x: auto; }
+.prose th, .prose td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: #cfcdd0; }
+.prose th { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.prose pre { margin-top: 14px; padding: 14px 16px; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; overflow-x: auto; }
+.prose pre code { background: none; border: 0; padding: 0; }
+.prose .license-text { white-space: pre-wrap; font-size: 0.9rem; line-height: 1.55; color: #cfcdd0; }
+.prose details { margin-top: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 0 18px; }
+.prose details[open] { border-color: var(--accent-line); }
+.prose summary { cursor: pointer; padding: 16px 0; font-weight: 600; list-style-position: outside; color: var(--ink); }
+.prose details p:first-of-type { margin-top: 0; }
+.prose details > :last-child { margin-bottom: 16px; }
+.prose .cta-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.prose a.btn { text-decoration: none; color: inherit; }
+.prose .center { text-align: center; }
+@media (max-width: 640px) { .prose .toc ol { columns: 1; } .prose { padding-top: 32px; } }

@@ -1,0 +1,51 @@
+---
+import Base from "../layouts/Base.astro";
+import "../styles/content.css";
+const REPO = "https://github.com/KamalSDhami/lagsmith";
+---
+
+<Base
+  title="Privacy policy"
+  description="Lagsmith privacy policy: the app sends no data to its authors, with no analytics or accounts. This website uses no cookies or trackers. Updated 29 November 2026."
+>
+  <div class="wrap">
+    <article class="prose">
+      <h1>Privacy policy</h1>
+      <p class="muted">Last updated 29 November 2026</p>
+      <p class="lead">Short version: Lagsmith the app sends nothing to us, and this website uses no cookies, analytics or trackers.</p>
+
+      <h2 id="app">The Lagsmith app</h2>
+      <p>Lagsmith runs on your PC. It reads Windows information (event logs, hardware details, disk usage, startup entries, settings) to explain problems. That information stays on your computer.</p>
+      <ul>
+        <li>No data is sent to the authors of Lagsmith.</li>
+        <li>No accounts, no analytics, no telemetry, no advertising.</li>
+        <li>The history of changes you make is stored locally on your PC so you can undo them.</li>
+        <li>The only network use is the Windows Update driver check, which is a request to Microsoft, and links you click yourself. Microsoft handles that request under its own privacy terms.</li>
+      </ul>
+
+      <h2 id="website">This website</h2>
+      <p>The site is static pages hosted on Vercel.</p>
+      <ul>
+        <li>We set no cookies.</li>
+        <li>We run no analytics and no trackers.</li>
+        <li>We do not ask for personal information and have no forms or accounts.</li>
+      </ul>
+      <p>Like most web hosts, Vercel may record standard server logs, such as your IP address, the page requested and your browser type, to deliver and secure the service. We do not use these logs to identify you. See <a href="https://vercel.com/legal/privacy-policy" rel="noopener">Vercel's privacy policy</a> for how it handles them.</p>
+
+      <h2 id="links">Links to other sites</h2>
+      <p>Pages link to GitHub and Microsoft. Those sites have their own privacy policies and may collect data when you visit them.</p>
+
+      <h2 id="rights">Your rights (GDPR and CCPA)</h2>
+      <p>We do not collect or hold personal data about you, so there is nothing for us to access, correct, delete or sell. We do not sell or share personal information. If you believe we hold data about you, contact us and we will check and respond.</p>
+
+      <h2 id="children">Children</h2>
+      <p>Lagsmith and this site do not knowingly collect information from anyone, including children.</p>
+
+      <h2 id="changes">Changes to this policy</h2>
+      <p>If this policy changes, the date at the top will change. The history is public in the <a href={REPO} rel="noopener">GitHub repository</a>.</p>
+
+      <h2 id="contact">Contact</h2>
+      <p>Open an issue at <a href={`${REPO}/issues`} rel="noopener">github.com/KamalSDhami/lagsmith/issues</a>. Please do not post personal or sensitive data in a public issue.</p>
+    </article>
+  </div>
+</Base>

@@ -1,0 +1,16 @@
+# Lagsmith
+
+> Lagsmith is a free, open-source (MIT) Windows 10 and 11 desktop app that finds why a PC lags or crashes and fixes only what the user ticks. Every change has a review step first, is logged in History, and most changes can be undone. It sends no data to its authors: no accounts, no analytics.
+
+It is not a magic FPS booster. It removes causes of lag (full disk, heavy startup apps, wrong power mode, broken drivers, low memory) and explains blue screens by naming the driver. It never touches game or anti-cheat processes, files or services, and refuses all changes while a game is running. Not affiliated with Microsoft or Riot Games.
+
+## Key pages
+- [Documentation](https://lagsmith.kamaldhami.in/docs): install, first scan, every feature, admin prompts, anti-cheat safety, troubleshooting, build from source
+- [FAQ](https://lagsmith.kamaldhami.in/faq): is it free, safe with VALORANT, undo, data collection, FPS claims, uninstall
+- [Privacy policy](https://lagsmith.kamaldhami.in/privacy): what the app and this website do and do not collect
+- [License](https://lagsmith.kamaldhami.in/license): MIT licence and third-party notices
+
+## Source and downloads
+- [GitHub repository](https://github.com/KamalSDhami/lagsmith)
+- [Releases](https://github.com/KamalSDhami/lagsmith/releases)
+- [Report an issue](https://github.com/KamalSDhami/lagsmith/issues)
