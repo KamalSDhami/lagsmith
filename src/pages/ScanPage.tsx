@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import {
+  ArrowDownloadRegular,
   ArrowRightRegular,
   CheckmarkRegular,
   DeveloperBoardRegular,
@@ -17,7 +18,7 @@ import {
   XboxControllerRegular,
   type FluentIcon,
 } from "@fluentui/react-icons";
-import { SCAN_STEPS, useSys, value, type ScanCmdState } from "../lib/useSystemData";
+import { scanSteps, useSys, value, type ScanCmdState, type ScanMode, type ScanRun, type ScanStep } from "../lib/useSystemData";
 import { Page } from "../components/Page";
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
@@ -45,12 +46,37 @@ const STEP_META: Record<string, { icon: FluentIcon; desc: string }> = {
   "Measuring storage and caches": { icon: HardDriveRegular, desc: "Read drive space and cache sizes." },
   "Checking memory": { icon: RamRegular, desc: "Read RAM usage and configuration." },
   "Checking startup and Store apps": { icon: PowerRegular, desc: "Review startup items and Store apps." },
+  "Measuring what fills your drive": { icon: HardDriveRegular, desc: "Size programs, WSL disks, app data and your folders." },
+  "Checking driver updates": { icon: ArrowDownloadRegular, desc: "Ask Windows Update for newer display drivers." },
 };
+
+/**
+ * Ring value 0..100. Completed steps count by their typical time (estMs), so a slow step gets a fair share.
+ * Inside the running step the ring eases toward 90% of that step's share while Windows answers, and only
+ * finished reads move it past that. The ring never shows a step done before its reads return.
+ */
+function progress(run: ScanRun, steps: ScanStep[], now: number): number {
+  if (run.finishedAt) return 100;
+  const total = steps.reduce((n, s) => n + s.estMs, 0);
+  let base = 0;
+  for (let i = 0; i < Math.min(run.current, steps.length); i++) base += steps[i].estMs / total;
+  const step = steps[run.current];
+  if (!step) return Math.round(base * 100);
+  const share = step.estMs / total;
+  const doneInStep = step.cmds.filter((c) => run.cmds[c] && run.cmds[c] !== "pending").length / step.cmds.length;
+  const ease = 0.9 * (1 - Math.exp(-(now - run.stepStartedAt) / step.estMs));
+  return Math.min(99, Math.floor((base + share * Math.max(doneInStep * 0.95, ease)) * 100));
+}
+
+const MODES: { id: ScanMode; title: string; text: string; time: string }[] = [
+  { id: "quick", title: "Quick scan", text: "Crashes, hardware, storage, memory and startup.", time: "About 15 s" },
+  { id: "deep", title: "Deep scan", text: "Everything in Quick, plus folder sizes and a Windows Update driver check.", time: "About 1 min" },
+];
 
 const FEATURES: { icon: FluentIcon; title: string; text: string }[] = [
   { icon: ShieldRegular, title: "Safe and read-only", text: "No changes are made to your system." },
   { icon: FlashRegular, title: "All-in-one scan", text: "Crash, hardware, storage, memory and startup in a single pass." },
-  { icon: TimerRegular, title: "Quick and lightweight", text: "Takes about 20 seconds on average." },
+  { icon: TimerRegular, title: "Quick or deep", text: "Quick takes about 15 seconds; Deep adds folder sizes and drivers." },
   { icon: XboxControllerRegular, title: "Game-ready findings", text: "Clear, actionable fixes for smoother gameplay." },
 ];
 
@@ -83,7 +109,7 @@ function BigRing({ pct, caption }: { pct: number; caption: string }) {
             strokeWidth={STROKE}
             strokeLinecap="round"
             strokeDasharray={`${c * (pct / 100)} ${c}`}
-            className="transition-[stroke-dasharray] duration-300"
+            className="transition-[stroke-dasharray] duration-200 ease-linear"
           />
         )}
       </svg>
@@ -96,7 +122,8 @@ function BigRing({ pct, caption }: { pct: number; caption: string }) {
   );
 }
 
-export function ScanPage({ onStart, onOpen }: { onStart: () => void; onOpen: (p: PageId, focus?: string) => void }) {
+export function ScanPage({ onStart, onOpen }: { onStart: (mode: ScanMode) => void; onOpen: (p: PageId, focus?: string) => void }) {
+  const [mode, setMode] = useState<ScanMode>("quick");
   const { scan, cancelScan, data, load } = useSys();
   const store = useFindingsStore();
   const [now, setNow] = useState(() => Date.now());
@@ -104,17 +131,20 @@ export function ScanPage({ onStart, onOpen }: { onStart: () => void; onOpen: (p:
 
   useEffect(() => {
     if (!running) return;
-    const t = setInterval(() => setNow(Date.now()), 250);
+    const t = setInterval(() => setNow(Date.now()), 100);
     return () => clearInterval(t);
   }, [running]);
 
   const live = scan && !scan.cancelled ? scan : null;
   const idle = !live;
   const cmds = live?.cmds ?? {};
-  const steps = SCAN_STEPS.map((s) => ({ ...s, state: stepState(s.cmds.map((c) => cmds[c] ?? "pending")) }));
-  const doneCmds = Object.values(cmds).filter((s) => s !== "pending").length;
-  const total = SCAN_STEPS.reduce((n, s) => n + s.cmds.length, 0);
-  const pct = idle ? 0 : Math.round((doneCmds / total) * 100);
+  const plan = scanSteps(live?.mode ?? mode);
+  const steps = plan.map((s, i) => {
+    const st = stepState(s.cmds.map((c) => cmds[c] ?? "pending"));
+    return { ...s, state: live && st === "pending" && live.current === i && !live.finishedAt ? ("running" as const) : st };
+  });
+  const pct = idle ? 0 : progress(live, plan, now);
+  const est = Math.round(plan.reduce((n, s) => n + s.estMs, 0) / 1000);
   const elapsed = live ? (live.finishedAt ?? now) - live.startedAt : 0;
   const stepsDone = steps.filter((s) => s.state === "done" || s.state === "error").length;
   const failed = steps.filter((s) => s.state === "error").length;
@@ -160,7 +190,9 @@ export function ScanPage({ onStart, onOpen }: { onStart: () => void; onOpen: (p:
           <div className="flex items-center gap-2.5">
             <StackRegular fontSize={22} className="text-accent" aria-hidden />
             <h2 className="text-[1.0625rem] font-semibold">Scan steps</h2>
-            <span className="ml-auto text-secondary text-muted">5 steps, about 20 s</span>
+            <span className="ml-auto text-secondary text-muted">
+              {steps.length} steps, about {est >= 60 ? `${Math.round(est / 60)} min` : `${est} s`}
+            </span>
           </div>
           <ul className="mt-3 flex flex-col gap-1" aria-label="Scan steps">
             {steps.map((s) => {
@@ -201,8 +233,35 @@ export function ScanPage({ onStart, onOpen }: { onStart: () => void; onOpen: (p:
       <div className="flex flex-col gap-3">
         {scan?.cancelled && <p className="text-body text-muted">Scan cancelled. Results that already arrived are kept.</p>}
         {idle && (
+          <div role="radiogroup" aria-label="Scan type" className="grid max-w-3xl grid-cols-2 gap-3">
+            {MODES.map((m) => (
+              <button
+                key={m.id}
+                role="radio"
+                aria-checked={mode === m.id}
+                onClick={() => setMode(m.id)}
+                className={cn(
+                  "flex items-start gap-3 rounded-[14px] border p-4 text-left transition-colors",
+                  mode === m.id ? "border-accent-line bg-accent-soft" : "border-line bg-surface hover:bg-hover",
+                )}
+              >
+                <span className={cn("mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2", mode === m.id ? "border-accent" : "border-strong")}>
+                  {mode === m.id && <span className="size-2.5 rounded-full bg-accent" />}
+                </span>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2 text-card font-semibold">
+                    {m.title}
+                    <span className="text-secondary font-normal text-muted">{m.time}</span>
+                  </span>
+                  <span className="block text-secondary text-muted">{m.text}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        {idle && (
           <div className="flex items-center gap-5">
-            <Button size="lg" onClick={onStart} className="min-w-[13.5rem]">
+            <Button size="lg" onClick={() => onStart(mode)} className="min-w-[13.5rem]">
               <PlayRegular fontSize={20} aria-hidden />
               Start scan
             </Button>

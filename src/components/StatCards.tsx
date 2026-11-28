@@ -72,13 +72,13 @@ function Tile({
         tint && TINT[tint],
       )}
     >
-      {visual && !state?.loading && !state?.error && <div className="pointer-events-none absolute top-3 right-3">{visual}</div>}
+      {visual && !state?.loading && !state?.error && <div className="pointer-events-none absolute top-2.5 right-2.5">{visual}</div>}
       <button onClick={onOpen} aria-label={label} className="absolute inset-0 z-[1] rounded-[16px]" />
-      <div className="flex items-center gap-2.5">
-        <span className={cn("grid size-7 shrink-0 place-items-center rounded-[8px] border border-line bg-raised", danger ? "text-danger" : "text-accent")}>
-          <Icon fontSize={16} aria-hidden />
+      <div className="flex items-center gap-2">
+        <span className={cn("grid size-6 shrink-0 place-items-center rounded-[7px] border border-line bg-raised", danger ? "text-danger" : "text-accent")}>
+          <Icon fontSize={14} aria-hidden />
         </span>
-        <h3 className={cn("truncate text-secondary font-semibold", !!visual && "pr-8")}>{title}</h3>
+        <h3 className={cn("truncate text-secondary font-semibold", visual ? "pr-9" : "")}>{title}</h3>
       </div>
       {state?.loading && (
         <div aria-hidden className="mt-1">
@@ -170,8 +170,8 @@ export function StatCards({ data, retry, onOpen }: { data: SystemData; retry: Re
         tint={c ? (low ? "warning" : "success") : undefined}
         visual={
           c && (
-            <Ring value={1 - freeRatio(c)} size={32} stroke={3} tone={low ? "warning" : "success"} label="System drive used">
-              <span className="text-[0.5625rem] font-semibold">{Math.round((1 - freeRatio(c)) * 100)}%</span>
+            <Ring value={1 - freeRatio(c)} size={34} stroke={3} tone={low ? "warning" : "success"} label="System drive used">
+              <span className="text-[0.5625rem] leading-none font-semibold tracking-tighter">{Math.round((1 - freeRatio(c)) * 100)}%</span>
             </Ring>
           )
         }
@@ -188,8 +188,8 @@ export function StatCards({ data, retry, onOpen }: { data: SystemData; retry: Re
         tint={hw.status === "ok" && needsRamUpgradeTip(hw.data) ? "warning" : undefined}
         visual={
           memUsed !== null && (
-            <Ring value={memUsed} size={32} stroke={3} tone="accent" label="Memory in use">
-              <span className="text-[0.5625rem] font-semibold">{Math.round(memUsed * 100)}%</span>
+            <Ring value={memUsed} size={34} stroke={3} tone="accent" label="Memory in use">
+              <span className="text-[0.5625rem] leading-none font-semibold tracking-tighter">{Math.round(memUsed * 100)}%</span>
             </Ring>
           )
         }

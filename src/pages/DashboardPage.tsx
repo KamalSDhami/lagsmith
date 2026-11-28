@@ -26,7 +26,7 @@ import { Bar, usePerf } from "../components/ui/viz";
 import { StatCards } from "../components/StatCards";
 import { TopFindings } from "../components/TopFindings";
 import { useReview } from "../components/Review";
-import { useSys, value } from "../lib/useSystemData";
+import { SCAN_STEPS, useSys, value } from "../lib/useSystemData";
 import { formatAgo, greeting } from "../lib/format";
 import type { Page } from "./nav";
 import mountains from "../assets/art/mountains.webp";
@@ -59,15 +59,15 @@ function ScanCard({ onScan, scanning, finishedAt }: { onScan: () => void; scanni
   const chips: [FluentIcon, string][] = [
     [ClockRegular, "About 20 s"],
     [ShieldRegular, "Read-only"],
-    [StackRegular, "13 checks"],
+    [StackRegular, `${SCAN_STEPS.reduce((n, s) => n + s.cmds.length, 0)} checks`],
   ];
   return (
     <section
       aria-labelledby="scan-title"
       className="relative flex min-h-[140px] items-center overflow-hidden rounded-[16px] border border-accent-line/70 bg-[linear-gradient(100deg,color-mix(in_oklab,var(--color-accent)_14%,var(--color-surface)),var(--color-surface)_55%)]"
     >
-      <div aria-hidden className="pointer-events-none absolute top-1/2 left-[34px] size-[150px] -translate-y-1/2 rounded-full border border-accent/25 bg-[radial-gradient(circle,color-mix(in_oklab,var(--color-accent)_22%,transparent),transparent_70%)]" />
-      <img src={laptop} alt="" aria-hidden className="art-blend pointer-events-none relative -ml-2 w-[230px] shrink-0 select-none" />
+      <div aria-hidden className="pointer-events-none absolute top-1/2 left-[24px] size-[190px] -translate-y-1/2 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--color-accent)_18%,transparent),transparent_68%)]" />
+      <img src={laptop} alt="" aria-hidden className="art-blend pointer-events-none relative ml-3 w-[220px] shrink-0 brightness-125 select-none" />
       <div className="relative min-w-0 flex-1 py-4 pr-4">
         <h2 id="scan-title" className="text-[1.5rem] leading-8 font-semibold tracking-tight">
           Scan your PC
@@ -169,7 +169,7 @@ function Performance() {
             <Icon fontSize={20} className="shrink-0 text-muted" aria-hidden />
             <span className="w-16 shrink-0">{label}</span>
             <Bar value={(v ?? 0) / 100} tone="accent" className="h-1.5 flex-1" label={`${label} load`} />
-            <span className="tnum w-10 shrink-0 text-right font-medium">{v === null ? "--" : `${v}%`}</span>
+            <span className="tnum w-11 shrink-0 text-right font-medium">{v === null ? "--" : `${v}%`}</span>
           </li>
         ))}
       </ul>

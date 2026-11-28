@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
 import {
-  BookRegular,
+  ArrowLeftRegular,
   ChatRegular,
   ChevronRightRegular,
   CodeRegular,
+  CompassNorthwestRegular,
   FlashRegular,
   GaugeRegular,
   InfoRegular,
@@ -11,14 +12,13 @@ import {
   PaintBrushRegular,
   PanelLeftRegular,
   PersonKeyRegular,
-  PlayCircleRegular,
   RamRegular,
   ScalesRegular,
-  SettingsRegular,
   ShieldKeyholeRegular,
   ShieldRegular,
   WeatherSunnyRegular,
   WindowRegular,
+  BookRegular,
   type FluentIcon,
 } from "@fluentui/react-icons";
 import { Page } from "../components/Page";
@@ -31,7 +31,6 @@ import { Badge } from "../components/ui/badge";
 import { LogoMark } from "../components/Logo";
 import { act, errorMessage, inTauri } from "../lib/api";
 import { useSettings, type SidebarPref, type ThemePref } from "../lib/settings";
-import { cn } from "../lib/cn";
 import pkg from "../../package.json";
 
 const THEMES: { id: ThemePref; label: string }[] = [
@@ -49,15 +48,46 @@ const REPO = "https://github.com/KamalSDhami/lagsmith";
 const PRIVACY =
   "Lagsmith sends no data to its authors and has no analytics. It reads Windows logs, hardware data and folder sizes on this PC. It contacts Microsoft only for the Windows Update driver check, and opens a web page only when you click a link.";
 
-const SECTIONS: { id: string; label: string; icon: FluentIcon }[] = [
-  { id: "general", label: "General", icon: SettingsRegular },
-  { id: "appearance", label: "Appearance", icon: PaintBrushRegular },
-  { id: "memory", label: "Memory", icon: RamRegular },
-  { id: "permissions", label: "Permissions", icon: ShieldRegular },
-  { id: "about", label: "About", icon: InfoRegular },
-];
+type Section = "general" | "appearance" | "memory" | "permissions" | "privacy" | "about";
+const TITLES: Record<Section, string> = {
+  general: "Startup",
+  appearance: "Appearance",
+  memory: "Memory auto-clean",
+  permissions: "Permissions",
+  privacy: "Privacy",
+  about: "About Lagsmith",
+};
 
-/** Row: icon tile, label + description, control right. */
+/** Index row: icon, label, current value, chevron. The whole row is the button (Prepology pattern). */
+function NavRow({ icon: Icon, label, value, onClick, external }: { icon: FluentIcon; label: string; value?: ReactNode; onClick: () => void; external?: boolean }) {
+  return (
+    <li>
+      <button onClick={onClick} className="group flex min-h-[3.75rem] w-full items-center gap-4 px-5 text-left transition-colors hover:bg-hover">
+        <Icon fontSize={22} className="shrink-0 text-ink" aria-hidden />
+        <span className="flex-1 truncate text-[0.9375rem] font-semibold">{label}</span>
+        {value && <span className="shrink-0 text-body text-muted">{value}</span>}
+        {external ? (
+          <OpenRegular fontSize={18} className="shrink-0 text-muted" aria-hidden />
+        ) : (
+          <ChevronRightRegular fontSize={18} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" aria-hidden />
+        )}
+      </button>
+    </li>
+  );
+}
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section aria-label={title}>
+      <h2 className="mb-2 text-body font-medium text-muted">{title}</h2>
+      <Card className="overflow-hidden">
+        <ul className="divide-y divide-line">{children}</ul>
+      </Card>
+    </section>
+  );
+}
+
+/** Detail row: icon tile, label + description, control right. */
 function Row({ icon: Icon, label, description, children }: { icon: FluentIcon; label: string; description?: ReactNode; children?: ReactNode }) {
   return (
     <div className="flex min-h-16 items-center gap-4 px-5 py-3">
@@ -73,43 +103,11 @@ function Row({ icon: Icon, label, description, children }: { icon: FluentIcon; l
   );
 }
 
-function Section({ id, icon: Icon, title, subtitle, children }: { id: string; icon: FluentIcon; title: string; subtitle: string; children: ReactNode }) {
-  return (
-    <section id={`settings-${id}`} aria-label={title} className="scroll-mt-4">
-      <Card className="overflow-hidden">
-        <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
-          <Icon fontSize={24} className="text-accent" aria-hidden />
-          <div>
-            <h2 className="text-[1.0625rem] font-semibold">{title}</h2>
-            <p className="text-secondary text-muted">{subtitle}</p>
-          </div>
-        </div>
-        <div className="divide-y divide-line">{children}</div>
-      </Card>
-    </section>
-  );
-}
-
-function LinkRow({ icon: Icon, children, onClick, external }: { icon: FluentIcon; children: ReactNode; onClick: () => void; external?: boolean }) {
-  return (
-    <button onClick={onClick} className="group flex h-11 w-full items-center gap-3 rounded-[10px] px-3 text-left text-body font-medium hover:bg-hover">
-      <Icon fontSize={20} className="shrink-0 text-muted" aria-hidden />
-      <span className="flex-1 truncate">{children}</span>
-      {external ? (
-        <OpenRegular fontSize={16} className="text-muted" aria-hidden />
-      ) : (
-        <ChevronRightRegular fontSize={16} className="text-muted transition-transform group-hover:translate-x-0.5" aria-hidden />
-      )}
-    </button>
-  );
-}
-
 export function SettingsPage() {
   const { settings, sidebar, update: save, setSidebar } = useSettings();
   const { autoClean } = settings;
   const [error, setError] = useState<string | null>(null);
-  const [active, setActive] = useState("general");
-  const [showPrivacy, setShowPrivacy] = useState(true);
+  const [section, setSection] = useState<Section | null>(null);
   /** Shows the backend error text as it is (Start with Windows only works from the installed app). */
   const update: typeof save = async (patch) => {
     const err = await save(patch);
@@ -117,63 +115,30 @@ export function SettingsPage() {
     return err;
   };
   const open = (url: string) => act("open_external", { url }).catch((e) => setError(errorMessage(e)));
-  const jump = (id: string) => {
-    setActive(id);
-    document.getElementById(`settings-${id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
+  const label = (list: { id: string; label: string }[], id: string) => list.find((x) => x.id === id)?.label ?? id;
 
-  return (
-    <Page title="Settings" subtitle="Customize Lagsmith to fit your setup and workflow.">
-      {error && (
-        <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-body text-danger">
-          {error}
-        </p>
-      )}
-      <div className="grid grid-cols-[200px_minmax(0,1fr)_300px] items-start gap-4">
-        <Card className="sticky top-4 p-3">
-          <nav aria-label="Settings sections">
-            <ul className="space-y-1">
-              {SECTIONS.map(({ id, label, icon: Icon }) => (
-                <li key={id}>
-                  <button
-                    onClick={() => jump(id)}
-                    aria-current={active === id ? "true" : undefined}
-                    className={cn(
-                      "flex h-11 w-full items-center gap-3 rounded-[10px] border px-3 text-left text-body font-medium transition-colors",
-                      active === id ? "border-accent-line bg-accent-soft text-ink" : "border-transparent text-ink hover:bg-hover",
-                    )}
-                  >
-                    <Icon fontSize={20} className={active === id ? "text-accent" : "text-muted"} aria-hidden />
-                    {label}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </Card>
-
-        <div className="flex min-w-0 flex-col gap-4">
-          <Section id="general" icon={SettingsRegular} title="General" subtitle="Core behavior and startup options.">
-            <Row icon={WindowRegular} label="Start Lagsmith with Windows" description="Adds a per-user startup entry. You can switch it off here.">
-              <Switch label="Start Lagsmith with Windows" checked={settings.startWithWindows} onChange={(v) => update({ startWithWindows: v })} />
-            </Row>
-            <Row icon={PlayCircleRegular} label="Welcome tour" description="A short walk through the main parts of Lagsmith.">
-              <button onClick={replayTour} className="inline-flex h-9 items-center rounded-[10px] border border-line bg-surface px-3.5 text-body font-medium hover:bg-hover">
-                Show tour
-              </button>
-            </Row>
-          </Section>
-
-          <Section id="appearance" icon={PaintBrushRegular} title="Appearance" subtitle="Customize how Lagsmith looks and behaves.">
+  const detail = (s: Section) => {
+    switch (s) {
+      case "general":
+        return (
+          <Row icon={WindowRegular} label="Start Lagsmith with Windows" description="Adds a per-user startup entry. You can switch it off here.">
+            <Switch label="Start Lagsmith with Windows" checked={settings.startWithWindows} onChange={(v) => update({ startWithWindows: v })} />
+          </Row>
+        );
+      case "appearance":
+        return (
+          <>
             <Row icon={WeatherSunnyRegular} label="Theme" description="System follows your Windows light or dark setting.">
               <Segmented label="Theme" items={THEMES} value={settings.theme} onChange={(theme) => update({ theme })} />
             </Row>
-            <Row icon={PanelLeftRegular} label="Sidebar behavior" description="Automatic: expanded on the dashboard, icons elsewhere and on windows under 1200 px. Ctrl+B toggles it.">
+            <Row icon={PanelLeftRegular} label="Sidebar" description="Automatic: expanded on the dashboard, icons elsewhere and on windows under 1200 px. Ctrl+B toggles it.">
               <Segmented label="Sidebar" items={SIDEBARS} value={sidebar} onChange={setSidebar} />
             </Row>
-          </Section>
-
-          <Section id="memory" icon={RamRegular} title="Memory" subtitle="Manage automatic memory cleanup.">
+          </>
+        );
+      case "memory":
+        return (
+          <>
             <Row icon={FlashRegular} label="Auto-clean memory" description="Paused during games. Never touches game or anti-cheat processes. No timer. Can cause brief slowdowns when apps reload.">
               <Switch label="Auto-clean memory" checked={autoClean.enabled} onChange={(enabled) => update({ autoClean: { ...autoClean, enabled } })} />
             </Row>
@@ -188,9 +153,11 @@ export function SettingsPage() {
                 onChange={(thresholdPercent) => update({ autoClean: { ...autoClean, thresholdPercent } })}
               />
             </Row>
-          </Section>
-
-          <Section id="permissions" icon={ShieldRegular} title="Permissions" subtitle="How Lagsmith requests elevated access.">
+          </>
+        );
+      case "permissions":
+        return (
+          <>
             <Row icon={PersonKeyRegular} label="Admin helper" description="Asks for admin permission once per action. It never keeps admin rights.">
               <Badge tone="success" className="h-7 px-3 text-secondary">
                 Asks each time
@@ -201,50 +168,93 @@ export function SettingsPage() {
                 Always on
               </Badge>
             </Row>
-          </Section>
-        </div>
-
-        <div className="flex flex-col gap-4">
-          <Card className="p-5">
-            <div className="flex items-center gap-3">
-              <LogoMark className="size-9" />
-              <span className="text-[1.25rem] font-semibold">Lagsmith</span>
-              <span className="tnum ml-auto rounded-full border border-line bg-raised px-2.5 py-0.5 text-caption font-medium text-muted">v{pkg.version}</span>
-            </div>
-            <p className="mt-2 text-body text-muted">Finds out why your PC lags or crashes, and fixes only what you tick.</p>
-            <div className="mt-3 border-t border-line pt-2">
-              <LinkRow icon={CodeRegular} external onClick={() => open(REPO)}>
-                View on GitHub
-              </LinkRow>
-              <LinkRow icon={BookRegular} external onClick={() => open(`${REPO}#readme`)}>
-                Documentation
-              </LinkRow>
-              <LinkRow icon={ChatRegular} external onClick={() => open(`${REPO}/issues`)}>
-                Send feedback
-              </LinkRow>
-            </div>
-          </Card>
-
-          <section id="settings-about" aria-label="About" className="scroll-mt-4">
-            <Card className="p-5">
-              <div className="flex items-center gap-2.5">
-                <InfoRegular fontSize={22} className="text-accent" aria-hidden />
-                <h2 className="text-[1.0625rem] font-semibold">About this app</h2>
+          </>
+        );
+      case "privacy":
+        return <p className="px-5 py-4 text-body">{PRIVACY}</p>;
+      case "about":
+        return (
+          <>
+            <div className="flex items-center gap-4 px-5 py-4">
+              <LogoMark className="size-10" />
+              <div>
+                <p className="text-[1.125rem] font-semibold">Lagsmith</p>
+                <p className="text-secondary text-muted">Version {pkg.version}. MIT licence.</p>
               </div>
-              <div className="mt-3">
-                <LinkRow icon={ShieldRegular} onClick={() => setShowPrivacy((s) => !s)}>
-                  Privacy
-                </LinkRow>
-                {showPrivacy && <p className="mx-3 mb-2 text-secondary text-muted">{PRIVACY}</p>}
-                <LinkRow icon={ScalesRegular} external onClick={() => open(`${REPO}/blob/main/THIRD-PARTY-NOTICES.md`)}>
-                  Licence (MIT) and notices
-                </LinkRow>
-              </div>
-              {!inTauri && <p className="mt-3 text-caption text-warning">Sample data. This is a preview with made-up values, not this PC.</p>}
-            </Card>
+            </div>
+            <ul className="divide-y divide-line border-t border-line">
+              <NavRow icon={CodeRegular} label="View on GitHub" external onClick={() => open(REPO)} />
+              <NavRow icon={BookRegular} label="Documentation" external onClick={() => open(`${REPO}#readme`)} />
+              <NavRow icon={ScalesRegular} label="Licence and third-party notices" external onClick={() => open(`${REPO}/blob/main/THIRD-PARTY-NOTICES.md`)} />
+            </ul>
+          </>
+        );
+    }
+  };
+
+  return (
+    <Page title="Settings" subtitle="Startup, appearance, memory and privacy.">
+      {error && (
+        <p role="alert" className="rounded-[12px] bg-danger-soft px-4 py-3 text-body text-danger">
+          {error}
+        </p>
+      )}
+
+      {section ? (
+        <div className="max-w-[880px]">
+          <button
+            onClick={() => setSection(null)}
+            className="mb-3 inline-flex h-9 items-center gap-2 rounded-[10px] px-2 text-body font-medium text-accent hover:bg-hover"
+          >
+            <ArrowLeftRegular fontSize={18} aria-hidden />
+            All settings
+          </button>
+          <section aria-label={TITLES[section]}>
+            <h2 className="mb-2 text-[1.25rem] font-semibold">{TITLES[section]}</h2>
+            <Card className="overflow-hidden divide-y divide-line animate-page">{detail(section)}</Card>
           </section>
         </div>
-      </div>
+      ) : (
+        <>
+          <Card className="overflow-hidden">
+            <button onClick={() => setSection("about")} className="group flex w-full items-center gap-4 px-5 py-4 text-left transition-colors hover:bg-hover">
+              <LogoMark className="size-11" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[1.125rem] font-semibold">Lagsmith</span>
+                <span className="block text-body text-muted">
+                  Version {pkg.version}
+                  {!inTauri && " · sample data preview"}
+                </span>
+              </span>
+              <ChevronRightRegular fontSize={18} className="text-muted transition-transform group-hover:translate-x-0.5" aria-hidden />
+            </button>
+          </Card>
+
+          <div className="grid grid-cols-2 items-start gap-5">
+            <Group title="App">
+              <NavRow icon={WindowRegular} label="Startup" value={settings.startWithWindows ? "Starts with Windows" : "Off"} onClick={() => setSection("general")} />
+              <NavRow
+                icon={PaintBrushRegular}
+                label="Appearance"
+                value={`${label(THEMES, settings.theme)} · ${label(SIDEBARS, sidebar)} sidebar`}
+                onClick={() => setSection("appearance")}
+              />
+              <NavRow
+                icon={RamRegular}
+                label="Memory auto-clean"
+                value={autoClean.enabled ? `On above ${autoClean.thresholdPercent}%` : "Off"}
+                onClick={() => setSection("memory")}
+              />
+            </Group>
+            <Group title="Safety and support">
+              <NavRow icon={ShieldRegular} label="Permissions" value="Asks each time" onClick={() => setSection("permissions")} />
+              <NavRow icon={InfoRegular} label="Privacy" value="No data sent" onClick={() => setSection("privacy")} />
+              <NavRow icon={ChatRegular} label="Help and feedback" external onClick={() => open(`${REPO}/issues`)} />
+              <NavRow icon={CompassNorthwestRegular} label="Replay the app tour" onClick={replayTour} />
+            </Group>
+          </div>
+        </>
+      )}
     </Page>
   );
 }

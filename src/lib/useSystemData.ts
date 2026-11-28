@@ -48,24 +48,39 @@ const ON_START: Cmd[] = [
 export interface ScanStep {
   label: string;
   cmds: Cmd[];
+  /** Typical time on a laptop, used only to animate the ring while this step runs (never to mark it done). */
+  estMs: number;
 }
+export type ScanMode = "quick" | "deep";
 
 /**
  * What "Scan PC" reads. Excludes the Windows Update driver check (runs once at start) and
  * get_disk_usage (slow; only the Storage page asks for it).
  */
 export const SCAN_STEPS: ScanStep[] = [
-  { label: "Reading crash history", cmds: ["get_stability", "list_crash_dumps"] },
-  { label: "Checking hardware", cmds: ["get_hardware", "get_system", "get_security", "get_anticheat", "get_gpu_preferences"] },
-  { label: "Measuring storage and caches", cmds: ["get_storage", "get_caches"] },
-  { label: "Checking memory", cmds: ["get_memory"] },
-  { label: "Checking startup and Store apps", cmds: ["get_startup", "get_store_apps"] },
+  { label: "Reading crash history", cmds: ["get_stability", "list_crash_dumps"], estMs: 3000 },
+  { label: "Checking hardware", cmds: ["get_hardware", "get_system", "get_security", "get_anticheat", "get_gpu_preferences"], estMs: 4000 },
+  { label: "Measuring storage and caches", cmds: ["get_storage", "get_caches"], estMs: 2000 },
+  { label: "Checking memory", cmds: ["get_memory"], estMs: 1000 },
+  { label: "Checking startup and Store apps", cmds: ["get_startup", "get_store_apps"], estMs: 2500 },
 ];
+/** Deep scan = quick scan plus the two slow reads: folder sizes on C: and the Windows Update driver search. */
+export const DEEP_SCAN_STEPS: ScanStep[] = [
+  ...SCAN_STEPS,
+  { label: "Measuring what fills your drive", cmds: ["get_disk_usage"], estMs: 15000 },
+  { label: "Checking driver updates", cmds: ["check_driver_updates"], estMs: 20000 },
+];
+export const scanSteps = (mode: ScanMode) => (mode === "deep" ? DEEP_SCAN_STEPS : SCAN_STEPS);
 
 export type ScanCmdState = "pending" | "ok" | "error";
 
 export interface ScanRun {
   id: number;
+  mode: ScanMode;
+  /** Index of the step being read now (steps run one after another). */
+  current: number;
+  /** When the current step started, for the ring animation. */
+  stepStartedAt: number;
   startedAt: number;
   finishedAt: number | null;
   cancelled: boolean;
@@ -132,21 +147,46 @@ export function useSystemData() {
   );
 
   const scanSeq = useRef(0);
-  const runScan = useCallback(() => {
-    const id = ++scanSeq.current;
-    const cmds = SCAN_STEPS.flatMap((s) => s.cmds);
-    setScan({ id, startedAt: Date.now(), finishedAt: null, cancelled: false, cmds: Object.fromEntries(cmds.map((c) => [c, "pending"])) });
-    let left = cmds.length;
-    for (const c of cmds) {
-      void load(c).then((ok) => {
-        left--;
-        setScan((r) => {
-          if (!r || r.id !== id || r.cancelled) return r;
-          return { ...r, cmds: { ...r.cmds, [c]: ok ? "ok" : "error" }, finishedAt: left === 0 ? Date.now() : r.finishedAt };
-        });
+  const runScan = useCallback(
+    (mode: ScanMode = "quick") => {
+      const id = ++scanSeq.current;
+      const steps = scanSteps(mode);
+      const cmds = steps.flatMap((s) => s.cmds);
+      setScan({
+        id,
+        mode,
+        current: 0,
+        stepStartedAt: Date.now(),
+        startedAt: Date.now(),
+        finishedAt: null,
+        cancelled: false,
+        cmds: Object.fromEntries(cmds.map((c) => [c, "pending"])),
       });
-    }
-  }, [load]);
+      // One step at a time: honest progress, and the UI isn't flooded by 13 parallel Windows queries.
+      void (async () => {
+        for (let i = 0; i < steps.length; i++) {
+          let stop = false;
+          setScan((r) => {
+            if (!r || r.id !== id || r.cancelled) {
+              stop = true;
+              return r;
+            }
+            return { ...r, current: i, stepStartedAt: Date.now() };
+          });
+          if (stop) return;
+          await Promise.all(
+            steps[i].cmds.map((c) =>
+              load(c).then((ok) =>
+                setScan((r) => (!r || r.id !== id || r.cancelled ? r : { ...r, cmds: { ...r.cmds, [c]: ok ? "ok" : "error" } })),
+              ),
+            ),
+          );
+        }
+        setScan((r) => (!r || r.id !== id || r.cancelled ? r : { ...r, current: steps.length, finishedAt: Date.now() }));
+      })();
+    },
+    [load],
+  );
 
   /** IPC calls can't be aborted; cancelling stops tracking and leaves the page. Results that arrive still update the data. */
   const cancelScan = useCallback(() => setScan((r) => (r && !r.finishedAt ? { ...r, cancelled: true } : r)), []);

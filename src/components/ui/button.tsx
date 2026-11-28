@@ -14,9 +14,9 @@ const variants: Record<Variant, string> = {
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-secondary gap-1.5 rounded-[8px]",
+  sm: "h-9 px-3.5 text-body gap-1.5 rounded-[10px]",
   md: "h-10 px-4 text-body gap-2 rounded-[10px]",
-  lg: "h-12 px-6 text-card gap-2.5 rounded-[10px]",
+  lg: "h-12 px-6 text-card gap-2.5 rounded-[12px]",
   icon: "size-10 rounded-[10px]",
 };
 
@@ -33,7 +33,7 @@ export function Button({ variant = "primary", size = "md", className, type = "bu
         "inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-150 enabled:active:scale-[0.97]",
         variants[variant],
         variant !== "link" && sizes[size],
-        variant === "link" && "text-secondary",
+        variant === "link" && "text-body",
         className,
       )}
       {...props}

@@ -80,6 +80,7 @@ test("theme: dark by default (v3), switch applies instantly, persists, and Syste
   expect(await theme()).toBe("dark");
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: /^Appearance/ }).click();
   await page.getByRole("radio", { name: "Light" }).click();
   expect(await theme()).toBe("light");
   await page.getByRole("radio", { name: "Dark" }).click();
@@ -89,6 +90,7 @@ test("theme: dark by default (v3), switch applies instantly, persists, and Syste
   await page.reload();
   expect(await theme()).toBe("dark"); // applied by theme-init.js before the app loads
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: /^Appearance/ }).click();
   await page.getByRole("radio", { name: "System" }).click();
   expect(await theme()).toBe("light");
   await page.emulateMedia({ colorScheme: "dark" });
@@ -106,10 +108,13 @@ test("settings: sidebar choice, auto-clean switch and threshold stepper", async 
   await page.setViewportSize({ width: 1366, height: 768 });
   await open(page);
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: /^Appearance/ }).click();
   await page.getByRole("radio", { name: "Expanded" }).click();
   await expect.poll(() => width(page)).toBe(228);
   await page.getByRole("radio", { name: "Automatic" }).click();
   await expect.poll(() => width(page)).toBe(88); // Automatic = rail on every page but the dashboard
+  await page.getByRole("button", { name: "All settings" }).click();
+  await page.getByRole("button", { name: /^Memory auto-clean/ }).click();
 
   const sw = page.getByRole("switch", { name: "Auto-clean memory" });
   await expect(sw).toHaveAttribute("aria-checked", "false");
@@ -120,6 +125,7 @@ test("settings: sidebar choice, auto-clean switch and threshold stepper", async 
   await expect(page.getByRole("status", { name: "Threshold" })).toHaveText("90%");
   await page.reload();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: /^Memory auto-clean/ }).click();
   await expect(page.getByRole("status", { name: "Threshold" })).toHaveText("90%");
   await expect(page.getByRole("switch", { name: "Auto-clean memory" })).toHaveAttribute("aria-checked", "true");
 });

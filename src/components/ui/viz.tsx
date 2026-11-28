@@ -122,6 +122,9 @@ export function usePerf(keep = 40) {
       try {
         let p = await call("get_perf");
         if (!inTauri) p = { ...p, cpu: jit(p.cpu), disk: jit(p.disk), gpu: p.gpu === null ? null : jit(p.gpu) };
+        // Whole percentages: Windows reports fractions, people read Task Manager-style integers.
+        const r = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
+        p = { cpu: r(p.cpu), memory: r(p.memory), disk: r(p.disk), gpu: p.gpu === null ? null : r(p.gpu) };
         if (!alive) return;
         hist.current = [...hist.current, p].slice(-keep);
         setNow(p);
