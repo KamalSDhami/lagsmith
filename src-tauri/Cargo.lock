@@ -1788,7 +1788,7 @@ dependencies = [
 
 [[package]]
 name = "lagsmith"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "base64 0.23.1",
  "png",
@@ -1803,7 +1803,7 @@ dependencies = [
 
 [[package]]
 name = "lagsmith-helper"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",

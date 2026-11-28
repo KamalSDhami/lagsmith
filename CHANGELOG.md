@@ -4,12 +4,20 @@ All notable changes are listed here. Format based on Keep a Changelog.
 
 ## Unreleased
 
+## 1.0.0 (29 November 2026)
+
 ### Added
 - v3 redesign of the interface: Dashboard, Scan PC, Crash Detective, Hardware, Memory, Storage Cleaner, Startup Manager, Gaming Mode, System Repair, Debloat, History & Undo and Settings.
 - Quick scan and Deep scan.
 - Live performance view (CPU, memory and disk) on the Dashboard.
 - Website at https://lagsmith.kamaldhami.in with documentation, FAQ, privacy policy and licence pages.
 - Contributor docs, issue templates and security policy.
+- Tray icon showing live RAM use, with Clean memory, "Clean when above" and close to tray (frees the window's WebView while you game).
+- Live data: per-app icons, memory history and breakdown, battery cycle count, GPU load.
+- CI on every push and pull request, and tagged releases that build the Windows installer.
+
+### Changed
+- Starts maximized on small screens; whole-number live values; one button size scale; Settings grouped into categories.
 
 ## 0.1.0
 
