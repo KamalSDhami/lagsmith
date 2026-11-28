@@ -293,6 +293,25 @@ const FIXTURES: Record<string, Fixture> = {
   badbattery: (d) => {
     Object.assign(d.get_system.power, { hasBattery: true, batteryDesignWh: 48.84, batteryFullWh: 12.09 });
   },
+  // v3 screenshots: a few past change sets (invented), one reversible, one not.
+  history: (d) => {
+    const at = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+    d.get_history = [
+      {
+        id: "set-h1",
+        time: at(5),
+        title: "Gaming optimization",
+        items: [
+          { description: "Turn on Game Mode", status: "done", detail: "", undo: { kind: "gameMode", on: false }, freedBytes: 0 },
+          { description: "Set power mode to Balanced", status: "done", detail: "", undo: { kind: "powerMode", mode: "best_efficiency" }, freedBytes: 0 },
+        ],
+        undone: false,
+      },
+      { id: "set-h2", time: at(5.1), title: "Power mode changed", items: [{ description: "Set power mode to Best performance", status: "done", detail: "", undo: { kind: "powerMode", mode: "balanced" }, freedBytes: 0 }], undone: false },
+      { id: "set-h3", time: at(76), title: "Removed Microsoft Clipchamp", items: [{ description: "Remove Clipchamp", status: "done", detail: "", undo: null, freedBytes: 0, reinstallPfn: "Clipchamp.Clipchamp_yxz26nhyzhsrt" }], undone: false },
+      { id: "set-h4", time: at(180), title: "Disabled 2 startup apps", items: [{ description: "Turn off Discord at startup", status: "done", detail: "", undo: { kind: "startupEnabled", id: "hkcu-discord", enabled: true }, freedBytes: 0 }, { description: "Turn off Spotify at startup", status: "done", detail: "", undo: { kind: "startupEnabled", id: "hkcu-spotify", enabled: true }, freedBytes: 0 }], undone: false },
+    ];
+  },
   // Settings Windows didn't report.
   nullsettings: (d) => {
     d.get_system.gameMode = null;

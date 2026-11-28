@@ -30,7 +30,7 @@ const PAGE_NEEDS: Partial<Record<Page, Cmd[]>> = {
   memory: ["get_memory"],
   storage: ["get_caches", "get_disk_usage", "get_history"],
   history: ["get_history"],
-  debloat: ["get_store_apps"],
+  debloat: ["get_store_apps", "get_storage"],
 };
 
 export default function App() {

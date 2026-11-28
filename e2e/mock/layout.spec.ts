@@ -168,7 +168,7 @@ test("settings: the privacy line says what is true", async ({ page }) => {
   const text = (await page.getByText(/sends no data to its authors/).textContent()) ?? "";
   expect(text).toContain("contacts Microsoft only for the Windows Update driver check");
   expect(text).not.toContain("Nothing is sent anywhere");
-  await page.getByRole("button", { name: "github.com/KamalSDhami/lagsmith" }).click();
+  await page.getByRole("button", { name: "View on GitHub" }).click();
   await expect.poll(() => opened(page)).toContain("https://github.com/KamalSDhami/lagsmith");
 });
 

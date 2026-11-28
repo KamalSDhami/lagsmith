@@ -13,7 +13,7 @@ export function Segmented<T extends string>({
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-[10px] bg-subtle p-0.5">
+    <div role="radiogroup" aria-label={label} className="inline-flex rounded-[10px] border border-line bg-raised p-0.5">
       {items.map((it, idx) => {
         const on = it.id === value;
         return (
@@ -32,8 +32,8 @@ export function Segmented<T extends string>({
               e.currentTarget.parentElement?.querySelectorAll<HTMLElement>("[role=radio]")[n]?.focus();
             }}
             className={cn(
-              "h-8 rounded-[8px] px-3 text-secondary font-medium transition-colors",
-              on ? "bg-surface text-ink ring-1 ring-line" : "text-muted hover:text-ink",
+              "h-8 rounded-[8px] border px-3 text-secondary font-medium transition-colors",
+              on ? "border-accent-line bg-accent-soft text-ink" : "border-transparent text-muted hover:text-ink",
             )}
           >
             {it.label}

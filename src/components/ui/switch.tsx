@@ -22,15 +22,15 @@ export function Switch({
       disabled={disabled || unknown}
       onClick={() => !unknown && onChange?.(!checked)}
       className={cn(
-        "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors disabled:opacity-50",
+        "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors disabled:opacity-50",
         checked ? "bg-accent-bar" : "bg-off",
       )}
     >
       <span
         aria-hidden
         className={cn(
-          "inline-block size-5 rounded-full bg-white shadow-sm transition-transform",
-          checked ? "translate-x-[1.375rem]" : "translate-x-0.5",
+          "inline-block size-[22px] rounded-full bg-white shadow-sm transition-transform",
+          checked ? "translate-x-[1.4375rem]" : "translate-x-[3px]",
         )}
       />
     </button>
