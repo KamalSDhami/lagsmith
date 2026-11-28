@@ -1,0 +1,33 @@
+---
+import Base from "../../layouts/Base.astro";
+import "../../styles/content.css";
+import { GUIDES, SITE } from "../../content/facts";
+const list = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  name: "Lagsmith guides",
+  itemListElement: GUIDES.map((g, i) => ({ "@type": "ListItem", position: i + 1, name: g.title, url: `${SITE}/guides/${g.slug}` })),
+};
+---
+
+<Base
+  title="Guides"
+  description="Plain-English Windows guides: find which driver caused a blue screen, run SFC and DISM in the right order, and check seven real causes of lag in games."
+  jsonLd={[list]}
+>
+  <div class="wrap">
+    <article class="prose">
+      <h1>Windows lag and crash guides</h1>
+      <p class="lead">Short, accurate guides for the problems Lagsmith was built to find. Each starts with the direct answer, then shows how to check it in Windows yourself.</p>
+      {
+        GUIDES.map((g) => (
+          <section>
+            <h2><a href={`/guides/${g.slug}`}>{g.title}</a></h2>
+            <p>{g.summary}</p>
+          </section>
+        ))
+      }
+      <p>Lagsmith is a free, open-source Windows app that runs these checks for you and fixes only what you approve. Read <a href="/about">why Lagsmith exists</a> or the <a href="/docs">documentation</a>.</p>
+    </article>
+  </div>
+</Base>

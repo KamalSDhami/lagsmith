@@ -1,0 +1,67 @@
+---
+import Base from "../../layouts/Base.astro";
+import GuideFoot from "../../components/GuideFoot.astro";
+import "../../styles/content.css";
+import { GUIDES, REPO } from "../../content/facts";
+const g = GUIDES[0];
+const steps: [string, string][] = [
+  ["Read the stop code in Event Viewer", "Open Start, type Event Viewer, then go to Windows Logs and System. Use Filter Current Log and enter 1001 as the Event ID. The entry from source BugCheck says \"The computer has rebooted from a bugcheck. The bugcheck was:\" followed by the stop code, for example 0x000000ce, and it names the dump file."],
+  ["Find the minidump", "Open C:\\Windows\\Minidump. Files are named by date, for example 112526-14828-01.dmp. Copy the newest one to your Desktop. Windows may ask for administrator permission to read the folder."],
+  ["Install and open WinDbg", "Install WinDbg from the Microsoft Store, open it, choose File, then Open dump file, and pick the copy you made."],
+  ["Set symbols and run the analysis", "Type .symfix and press Enter so WinDbg uses Microsoft's symbol server, then type .reload, then !analyze -v. The first run can take a minute while symbols download."],
+  ["Read the module name", "Look for the lines MODULE_NAME, IMAGE_NAME and FAILURE_BUCKET_ID, and for the first non-Windows .sys file in STACK_TEXT. A name ending in .sys is the driver that was running when Windows stopped."],
+  ["Match the file to a vendor", "Search for the file name. For example igdkmd64.sys is the Intel graphics driver and vgk.sys is the kernel driver of Riot Vanguard. Then update, roll back or reinstall that driver."],
+];
+const howTo = {
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  name: "How to find which driver caused a Windows blue screen",
+  description: g.description,
+  totalTime: "PT20M",
+  step: steps.map(([name, text]) => ({ "@type": "HowToStep", name, text })),
+};
+---
+
+<Base title={g.title} description={g.description} jsonLd={[howTo]} ogType="article">
+  <div class="wrap">
+    <article class="prose">
+      <h1>How to find which driver caused a blue screen</h1>
+      <p class="lead"><strong>Short answer:</strong> open Event Viewer and find the BugCheck event 1001 to get the stop code, then open the newest file in C:\Windows\Minidump with WinDbg and run <code>!analyze -v</code>. The module named in the output, such as <code>vgk.sys</code> or <code>igdkmd64.sys</code>, is the driver that was running when Windows crashed. Update or cleanly reinstall that driver.</p>
+
+      <h2 id="steps">How do I find the driver, step by step?</h2>
+      <ol>
+        {steps.map(([name, text]) => <li><strong>{name}.</strong> {text}</li>)}
+      </ol>
+
+      <h2 id="empty-folder">What if the Minidump folder is empty?</h2>
+      <p>Windows only writes a dump if it is set to. Open Start, type "Advanced system settings", choose Settings under Startup and Recovery, and check that Write debugging information is not set to None. Automatic memory dump is the usual default and also leaves a small dump in the Minidump folder. A crash that happens before the disk is ready, or one caused by a power loss, may leave no dump at all. In that case the Event Viewer entry (Kernel-Power event 41 or BugCheck 1001) is all you have.</p>
+
+      <h2 id="stop-codes">What do stop codes 0xCE and 0x50 mean?</h2>
+      <p>The stop code is the first clue, and it tells you what kind of failure to look for.</p>
+      <ul>
+        <li><strong>0xCE, DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONS.</strong> A driver unloaded while it still had work pending, such as a timer or a queued request. The driver at fault is usually named in the dump.</li>
+        <li><strong>0x50, PAGE_FAULT_IN_NONPAGED_AREA.</strong> Windows tried to read memory that should always be present and found it invalid. Microsoft lists faulty hardware, a faulty driver or a faulty service as causes. A driver is the most common one, but bad RAM is also possible.</li>
+      </ul>
+      <p>Other codes, such as 0x116 (VIDEO_TDR_FAILURE) or 0x1A (MEMORY_MANAGEMENT), point at other areas, so always read the code before the dump.</p>
+
+      <h2 id="not-proof">Is the driver named in the dump always the cause?</h2>
+      <p>No. The dump records what was running when Windows noticed the problem. The named driver may be the cause, or it may be a driver that was hit by memory another component damaged. Treat it as the top suspect. Two signs make a suspect stronger: the same driver appears in more than one dump, and it appears with the same stop code. If the names differ every time and the codes vary, test the RAM and check the disk before you blame a driver.</p>
+
+      <h2 id="fix">What should I do once I know the driver?</h2>
+      <ol>
+        <li><strong>Update it.</strong> Use Windows Update, including Optional updates, or the maker's site for graphics, chipset and network drivers.</li>
+        <li><strong>Roll it back</strong> if the crashes began after an update. In Device Manager, open the device, then Driver, then Roll Back Driver.</li>
+        <li><strong>Reinstall it cleanly.</strong> In Device Manager, uninstall the device and tick "Attempt to remove the driver for this device" if it is offered, restart, then install the current version.</li>
+        <li><strong>Test again</strong> for a few days. A crash that does not come back is the best evidence you fixed it.</li>
+      </ol>
+
+      <h2 id="vgk">What if the driver is vgk.sys?</h2>
+      <p><code>vgk.sys</code> is the kernel driver of Riot Vanguard, the anti-cheat used by VALORANT. Do not try to delete or replace it by hand. Follow Riot's support guidance to uninstall and reinstall Vanguard so the game rebuilds it. That is a normal fix when the file is damaged or out of date. A dump that names vgk.sys does not prove Vanguard is faulty. Check the other suspects too, such as graphics drivers and low disk space. Lagsmith never modifies anti-cheat files, services or drivers, so it reports the name and leaves the fix to you.</p>
+
+      <h2 id="lagsmith">How Lagsmith helps</h2>
+      <p>The <strong>Crash Detective</strong> screen in Lagsmith does the reading for you. It lists blue screens with the stop code explained in plain English, and its Analyze dumps button reads the crash dump files and shows the suspect driver. Reading dumps needs administrator rights, so Windows shows a UAC prompt first and you can say No. Crash Detective also lists app crashes and unexpected shutdowns, so you can see whether a blue screen came right after another failure. It only reads. It does not change a driver, and it does not touch anti-cheat. Lagsmith began as the steps in this guide, used on a ThinkPad that crashed while playing VALORANT. The story is on the <a href="/about">about page</a>, and the screen is described in the <a href="/docs#crash-detective">documentation</a>. Get it from the <a href={`${REPO}/releases`} rel="noopener">GitHub releases page</a>.</p>
+
+      <GuideFoot current={g.slug} />
+    </article>
+  </div>
+</Base>

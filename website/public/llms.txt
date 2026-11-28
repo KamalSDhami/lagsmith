@@ -2,15 +2,30 @@
 
 > Lagsmith is a free, open-source (MIT) Windows 10 and 11 desktop app that finds why a PC lags or crashes and fixes only what the user ticks. Every change has a review step first, is logged in History, and most changes can be undone. It sends no data to its authors: no accounts, no analytics.
 
-It is not a magic FPS booster. It removes causes of lag (full disk, heavy startup apps, wrong power mode, broken drivers, low memory) and explains blue screens by naming the driver. It never touches game or anti-cheat processes, files or services, and refuses all changes while a game is running. Not affiliated with Microsoft or Riot Games.
+Version 1.0.0, released 29 November 2026. Installer Lagsmith_1.0.0_x64-setup.exe (2.4 MB) on GitHub Releases. Built with Tauri 2 (Rust and React) by KamalSDhami. It is not a magic FPS booster: it removes causes of lag (full disk, heavy startup apps, wrong power mode, broken drivers, low memory) and explains blue screens by naming the driver. It never touches game or anti-cheat processes, files or services, and refuses all changes while a game is running. Not affiliated with Microsoft or Riot Games. A longer version of this file is at https://lagsmith.kamaldhami.in/llms-full.txt
 
-## Key pages
-- [Documentation](https://lagsmith.kamaldhami.in/docs): install, first scan, every feature, admin prompts, anti-cheat safety, troubleshooting, build from source
-- [FAQ](https://lagsmith.kamaldhami.in/faq): is it free, safe with VALORANT, undo, data collection, FPS claims, uninstall
-- [Privacy policy](https://lagsmith.kamaldhami.in/privacy): what the app and this website do and do not collect
+## Docs
+- [Documentation](https://lagsmith.kamaldhami.in/docs): install, first scan (Quick and Deep), every feature, admin prompts, anti-cheat safety, troubleshooting, build from source
+
+## Guides
+- [Guides index](https://lagsmith.kamaldhami.in/guides): plain-English Windows lag and crash guides
+- [Which driver caused my blue screen?](https://lagsmith.kamaldhami.in/guides/blue-screen-which-driver): Event Viewer BugCheck 1001, C:\Windows\Minidump, WinDbg !analyze -v, stop codes 0xCE and 0x50, vgk.sys
+- [SFC vs DISM](https://lagsmith.kamaldhami.in/guides/sfc-vs-dism): what each repairs, run DISM first then SFC, run times, CBS.log, restore points
+- [Why your PC lags in games](https://lagsmith.kamaldhami.in/guides/pc-lag-in-games): seven checkable causes of stutter and why RAM cleaners rarely help
+
+## About
+- [Why Lagsmith exists](https://lagsmith.kamaldhami.in/about): the 25 November 2026 ThinkPad blue-screen case study, who built it, and its principles
+
+## FAQ
+- [FAQ](https://lagsmith.kamaldhami.in/faq): is it free, safe with VALORANT and anti-cheat, undo, data collection, FPS claims, uninstall
+
+## Privacy
+- [Privacy policy](https://lagsmith.kamaldhami.in/privacy): the app sends nothing to its authors; the website sets no cookies and runs no analytics
 - [License](https://lagsmith.kamaldhami.in/license): MIT licence and third-party notices
 
-## Source and downloads
-- [GitHub repository](https://github.com/KamalSDhami/lagsmith)
-- [Releases](https://github.com/KamalSDhami/lagsmith/releases)
-- [Report an issue](https://github.com/KamalSDhami/lagsmith/issues)
+## Download
+- [Releases](https://github.com/KamalSDhami/lagsmith/releases): Windows installer for Windows 10 and 11 (x64)
+
+## Source
+- [GitHub repository](https://github.com/KamalSDhami/lagsmith): source code under the MIT licence
+- [Report an issue](https://github.com/KamalSDhami/lagsmith/issues): bugs and feature requests

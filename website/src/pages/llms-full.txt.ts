@@ -1,0 +1,47 @@
+import type { APIRoute } from "astro";
+import { SITE, REPO, VERSION, INSTALLER, SUMMARY, FEATURES, SAFETY, PRIVACY, FAQS, GUIDES, ABOUT_SUMMARY } from "../content/facts";
+
+export const GET: APIRoute = () => {
+  const body = [
+    "# Lagsmith",
+    "",
+    `> ${SUMMARY}`,
+    "",
+    "## Product",
+    `- Name: Lagsmith, version ${VERSION}, released 29 November 2026.`,
+    "- Platform: Windows 10 and Windows 11, 64-bit (x64). Built with Tauri 2 (Rust backend, React interface).",
+    `- Price and licence: free, MIT licence. Installer ${INSTALLER.name} (${INSTALLER.size}) on GitHub Releases: ${REPO}/releases`,
+    `- Author: KamalSDhami (https://github.com/KamalSDhami). Source: ${REPO}`,
+    "- Not affiliated with Microsoft, Riot Games or any game or anti-cheat vendor.",
+    "- Not a PC booster: no fake health scores, no registry optimizers, no promised FPS. It removes causes of lag and shows the evidence for each finding.",
+    "",
+    "## Features",
+    ...FEATURES.map(([n, d]) => `- ${n}: ${d}`),
+    "",
+    "## Safety rules",
+    ...SAFETY.map((s) => `- ${s}`),
+    "",
+    "## Privacy",
+    PRIVACY,
+    `Policy: ${SITE}/privacy`,
+    "",
+    "## Why it exists",
+    ABOUT_SUMMARY,
+    `More: ${SITE}/about`,
+    "",
+    "## FAQ",
+    ...FAQS.flatMap(([q, a]) => [`### ${q}`, a, ""]),
+    "## Guides",
+    ...GUIDES.flatMap((g) => [`### ${g.title}`, `URL: ${SITE}/guides/${g.slug}`, g.summary, ""]),
+    "## Links",
+    `- Documentation: ${SITE}/docs`,
+    `- Guides: ${SITE}/guides`,
+    `- About: ${SITE}/about`,
+    `- FAQ: ${SITE}/faq`,
+    `- Privacy: ${SITE}/privacy`,
+    `- License: ${SITE}/license`,
+    `- Short summary file: ${SITE}/llms.txt`,
+    "",
+  ].join("\n");
+  return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+};

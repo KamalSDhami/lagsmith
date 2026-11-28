@@ -1,0 +1,70 @@
+---
+import Base from "../../layouts/Base.astro";
+import GuideFoot from "../../components/GuideFoot.astro";
+import "../../styles/content.css";
+import { GUIDES } from "../../content/facts";
+const g = GUIDES[1];
+const steps: [string, string][] = [
+  ["Create a restore point", "Open Start, type Create a restore point, select your C: drive and choose Create. This is optional but sensible, because SFC and DISM change system files and a restore point is your way back."],
+  ["Open an administrator terminal", "Right-click Start and choose Terminal (Admin) on Windows 11, or Windows PowerShell (Admin) on Windows 10, then accept the UAC prompt. Both tools fail without admin rights."],
+  ["Run DISM first", "Type DISM /Online /Cleanup-Image /RestoreHealth and press Enter. It repairs the component store that SFC copies from. Keep the PC awake and connected to the internet, and let it finish."],
+  ["Run SFC second", "Type sfc /scannow and press Enter. It checks every protected system file and replaces damaged ones from the component store."],
+  ["Read the result and restart", "Read the message SFC prints, restart the PC, then run sfc /scannow once more. If it still reports files it could not fix, open the log described below."],
+];
+const howTo = {
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  name: "How to run SFC and DISM in the right order",
+  description: g.description,
+  step: steps.map(([name, text]) => ({ "@type": "HowToStep", name, text })),
+};
+---
+
+<Base title={g.title} description={g.description} jsonLd={[howTo]} ogType="article">
+  <div class="wrap">
+    <article class="prose">
+      <h1>SFC vs DISM: what they do and which to run first</h1>
+      <p class="lead"><strong>Short answer:</strong> <code>sfc /scannow</code> checks Windows system files and replaces damaged ones. <code>DISM /Online /Cleanup-Image /RestoreHealth</code> repairs the stored copy of those files that SFC copies from. Run DISM first, then SFC, both from an administrator terminal. Expect roughly 10 to 30 minutes for SFC and often longer for DISM.</p>
+
+      <h2 id="what">What does each tool actually do?</h2>
+      <p><strong>SFC</strong> (System File Checker) compares your protected system files with known good versions and replaces any that are damaged. The good copies come from the component store, a folder of Windows files kept in C:\Windows\WinSxS. <strong>DISM</strong> (Deployment Image Servicing and Management) works on that store itself. With <code>/RestoreHealth</code> it finds damage in the component store and repairs it, by default by downloading clean files from Windows Update.</p>
+      <table>
+        <thead><tr><th>Tool</th><th>Repairs</th><th>Needs the internet</th><th>Log</th></tr></thead>
+        <tbody>
+          <tr><td>SFC /scannow</td><td>Protected system files in use</td><td>No</td><td>C:\Windows\Logs\CBS\CBS.log</td></tr>
+          <tr><td>DISM /RestoreHealth</td><td>The component store that SFC copies from</td><td>Usually yes, for Windows Update</td><td>C:\Windows\Logs\DISM\dism.log</td></tr>
+        </tbody>
+      </table>
+      <p>Neither tool fixes drivers, apps, malware or a failing disk. They only repair Windows' own files.</p>
+
+      <h2 id="order">Which should I run first?</h2>
+      <p>Run DISM first, then SFC. If the component store is damaged, SFC has nothing good to copy from and may report that it cannot fix files. Repairing the store first gives SFC a clean source. This is the order Microsoft's support steps use. After both finish, restart and run SFC once more to confirm a clean result.</p>
+      <ol>
+        {steps.map(([name, text]) => <li><strong>{name}.</strong> {text}</li>)}
+      </ol>
+
+      <h2 id="time">How long do they take?</h2>
+      <p>SFC commonly takes about 10 to 30 minutes, depending on the disk and the CPU. DISM varies more, from a few minutes to more than an hour on a slow disk or a slow connection. Its progress bar can sit at one number for a long time and then jump. That is normal. Do not close the window unless it has been stuck for hours. During the 25 November case on a ThinkPad T480, one DISM run took about an hour.</p>
+
+      <h2 id="results">How do I read the result and CBS.log?</h2>
+      <p>SFC ends with one of these messages:</p>
+      <ul>
+        <li><strong>"Windows Resource Protection did not find any integrity violations."</strong> Your system files are fine.</li>
+        <li><strong>"Windows Resource Protection found corrupt files and successfully repaired them."</strong> Done. Restart.</li>
+        <li><strong>"Windows Resource Protection found corrupt files but was unable to fix some of them."</strong> Run DISM, restart, and run SFC again. If it persists, read the log.</li>
+        <li><strong>"Windows Resource Protection could not perform the requested operation."</strong> Run the command again from an administrator terminal, or from the recovery environment.</li>
+      </ul>
+      <p>Every SFC line is written to C:\Windows\Logs\CBS\CBS.log. The file is large, so filter it. This Microsoft command copies only the SFC lines to your Desktop:</p>
+      <pre><code>findstr /c:"[SR]" %windir%\Logs\CBS\CBS.log &gt; "%userprofile%\Desktop\sfclogs.txt"</code></pre>
+      <p>Lines that say "Cannot repair member file" name the files SFC could not fix. For DISM, errors such as 0x800f0915 or 0x800f081f mean it could not find source files. In that case you can point DISM at a Windows image with the <code>/Source</code> option. A single unrelated repaired file, such as an installer, is common and not a cause for alarm.</p>
+
+      <h2 id="restore-point">When should I create a restore point?</h2>
+      <p>Create one before you run either tool if the PC holds anything you cannot easily rebuild, or if you plan other changes the same day. SFC and DISM are safe in normal use, but a restore point costs a minute and gives you a way back. System Protection must be on for the C: drive, and Windows may skip a new restore point if one was made in the last 24 hours. A restore point does not back up personal files.</p>
+
+      <h2 id="lagsmith">How Lagsmith helps</h2>
+      <p>The <strong>System Repair</strong> screen in Lagsmith runs SFC and DISM and creates a restore point, each as its own action with a Windows UAC prompt. You can say No to any prompt and nothing runs. Lagsmith shows live progress while they run and the last SFC result it reads from CBS.log, so you are not left watching a frozen bar. SFC and DISM repair Windows files and cannot be undone from History, so Lagsmith tells you that before you confirm. The restore point is your rollback. It does not touch games or anti-cheat. See the <a href="/docs#repair">documentation</a> for the screen, or the <a href="/about">about page</a> for how a DISM failure on a real PC shaped it.</p>
+
+      <GuideFoot current={g.slug} />
+    </article>
+  </div>
+</Base>

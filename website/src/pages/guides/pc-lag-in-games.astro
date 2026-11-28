@@ -1,0 +1,87 @@
+---
+import Base from "../../layouts/Base.astro";
+import GuideFoot from "../../components/GuideFoot.astro";
+import "../../styles/content.css";
+import { GUIDES } from "../../content/facts";
+const g = GUIDES[2];
+// [id, question, short answer (also in FAQPage JSON-LD), how to check it]
+const causes: [string, string, string, string][] = [
+  [
+    "power-mode",
+    "Can the Windows power mode make games stutter?",
+    "Yes. On Windows 11, a power mode of Best power efficiency lowers CPU and GPU limits to save energy, even when the laptop is plugged in, and that can cause stutter in games.",
+    "Open Settings, then System, then Power & battery, and look at Power mode. Set it to Balanced or Best performance for gaming on AC power. Windows lets you set one mode for battery and one for plugged in. On Windows 10 the same setting is the battery slider.",
+  ],
+  [
+    "single-channel",
+    "Does single-channel RAM cause lag on a laptop with integrated graphics?",
+    "It can. Integrated graphics use system RAM as video memory, and a single memory stick gives roughly half the bandwidth of two matched sticks in dual channel, so the GPU waits more.",
+    "Open Task Manager, go to Performance, then Memory, and read Slots used. If it says 1 of 2, you run one stick. Adding a matching second stick usually enables dual channel. Check your laptop's model first, because some laptops have soldered memory.",
+  ],
+  [
+    "low-ram",
+    "Does low free RAM cause stutter in games?",
+    "Yes. When games and background apps need more memory than the PC has, Windows moves data to the page file on disk, and every trip to the disk is far slower than RAM, which shows up as stutter.",
+    "In Task Manager, open Performance, then Memory, and watch In use and Available while the game runs. Open Resource Monitor, then Memory, and look for a high Hard Faults/sec number. If Available stays under about 1 GB and hard faults are high, close browsers and launchers before you play, or add RAM.",
+  ],
+  [
+    "full-drive",
+    "Can a nearly full system drive slow games down?",
+    "It can. Windows keeps its page file, updates and temporary files on drive C:, and a nearly full drive leaves the page file little room to grow, and it makes the drive slower to write.",
+    "Open File Explorer, then This PC, and look at the free space on C:. A common rule of thumb is to keep 10 to 15 percent free. Use Settings, then System, then Storage to see what is using the space. Move or remove large files you do not need, and leave game files and anti-cheat folders alone.",
+  ],
+  [
+    "game-bar",
+    "Does Xbox Game Bar background recording cause stutter?",
+    "It can. If background recording is on, Windows keeps encoding game video to disk while you play, which uses CPU, GPU and disk time that the game could use.",
+    "Open Settings, then Gaming, then Captures, and turn off Record what happened if you do not need it. Game Mode itself can stay on. On older Windows 10 builds, the option is under Xbox Game Bar settings, in Captures, as Record in the background while I am playing a game.",
+  ],
+  [
+    "gpu-choice",
+    "Why does my dual-GPU laptop run the game on the wrong graphics chip?",
+    "Windows sometimes runs a game on the integrated graphics instead of the dedicated GPU. The game then plays at a fraction of its speed, with low frame rates and stutter.",
+    "Open Settings, then System, then Display, then Graphics. Add the game's .exe, select Options and choose High performance. While the game runs, the Task Manager Performance tab shows load on GPU 0 (integrated) or GPU 1 (dedicated). Your laptop maker's control panel can also override this.",
+  ],
+  [
+    "driver-resets",
+    "What does a display driver reset (event 4101) mean?",
+    "Event 4101 means the display driver stopped responding and Windows recovered it. Screen freezes, a black flash and then a recovered game are the typical signs, and they point at the graphics driver, heat or unstable overclocks.",
+    "Open Event Viewer, go to Windows Logs, then System, and filter for Event ID 4101 from source Display. One reset in a month is minor. Repeated resets deserve a clean reinstall of the graphics driver. If there are none, your freezes have another cause. In a real case on a ThinkPad T480, there were no 4101 events in 30 days, so the freezes were system hangs before a crash.",
+  ],
+];
+const faqLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: causes.map(([, q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+};
+---
+
+<Base title={g.title} description={g.description} jsonLd={[faqLd]} ogType="article">
+  <div class="wrap">
+    <article class="prose">
+      <h1>Why your PC lags in games: 7 real causes and how to check them</h1>
+      <p class="lead"><strong>Short answer:</strong> game stutter usually comes from one of seven things you can check in Windows: a power mode set to Best power efficiency, single-channel RAM on integrated graphics, low free memory, a nearly full C: drive, Game Bar background recording, the wrong GPU, or display driver resets. Check them in that order, because the first ones take seconds. No setting adds frames your hardware cannot produce.</p>
+
+      {
+        causes.map(([id, q, a, check]) => (
+          <section>
+            <h2 id={id}>{q}</h2>
+            <p>{a}</p>
+            <p><strong>How to check:</strong> {check}</p>
+          </section>
+        ))
+      }
+
+      <h2 id="ram-cleaners">Do RAM cleaners fix game lag?</h2>
+      <p>Only when memory is truly exhausted, and then only for a short time. Windows uses spare RAM as a cache on purpose, so a PC that shows 90 percent of memory in use is often healthy, because most of it is cache that can be released at once. A cleaner that empties it forces Windows to read the same data from disk again, which can cause stutter. Cleaning helps in one case: Available memory is near zero and the page file is busy, and you cannot close anything. Even then, closing apps or adding RAM is the real fix. Be wary of any tool that promises extra FPS from cleaning memory.</p>
+
+      <h2 id="rule-out">What if none of these is the problem?</h2>
+      <p>Then the limit may be your hardware, the game's own settings, or heat. Lower the resolution or the shadow and texture quality first. Watch CPU and GPU temperatures with the maker's tool. If lag comes with crashes or blue screens, read <a href="/guides/blue-screen-which-driver">which driver caused my blue screen</a>. If Windows itself seems damaged, see <a href="/guides/sfc-vs-dism">SFC vs DISM</a>.</p>
+
+      <h2 id="lagsmith">How Lagsmith helps</h2>
+      <p>Lagsmith checks the causes above for you and shows the evidence for each, so you do not have to click through five Windows screens. Its <strong>Hardware</strong> screen shows RAM sticks, slots and channel mode, the graphics driver version and the 30-day count of driver resets (event 4101). <strong>Gaming Mode</strong> shows Game Mode, Game Bar recording, power mode and the per-app GPU preference, and warns when Best power efficiency is set while plugged in. The <strong>Storage Cleaner</strong> shows what fills drive C:, and the <strong>Memory</strong> screen shows what uses RAM, with a manual clean and an optional auto-clean that pauses during games. Every change has a review step, is logged in History and most can be undone. Lagsmith does not touch game files or anti-cheat, and it makes no FPS promises. Read the <a href="/docs#gaming">documentation</a> for details or the <a href="/faq">FAQ</a> for the FPS question.</p>
+
+      <GuideFoot current={g.slug} />
+    </article>
+  </div>
+</Base>

@@ -16,6 +16,10 @@
 .prose details p:first-of-type { margin-top: 0; }
 .prose details > :last-child { margin-bottom: 16px; }
 .prose .cta-row { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
-.prose a.btn { text-decoration: none; color: inherit; }
+.prose a.btn { text-decoration: none; }
+.prose a.btn-light { color: #111; }
+.prose a.btn-outline { color: var(--ink); }
 .prose .center { text-align: center; }
 @media (max-width: 640px) { .prose .toc ol { columns: 1; } .prose { padding-top: 32px; } }
+
+.prose td, .prose li, .prose p { overflow-wrap: anywhere; }

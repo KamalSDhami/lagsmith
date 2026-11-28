@@ -1,0 +1,75 @@
+---
+import Base from "../layouts/Base.astro";
+import "../styles/content.css";
+import { REPO, AUTHOR, SITE } from "../content/facts";
+const article = {
+  "@context": "https://schema.org",
+  "@type": "Article",
+  headline: "Why Lagsmith exists",
+  description:
+    "How a laggy, crashing ThinkPad on 25 November 2026 became Lagsmith: what each symptom meant, which Lagsmith feature now checks it, and the principles behind the app.",
+  datePublished: "2026-11-29",
+  dateModified: "2026-11-29",
+  author: { "@type": "Person", name: AUTHOR.name, url: AUTHOR.url },
+  publisher: { "@type": "Person", name: AUTHOR.name, url: AUTHOR.url },
+  mainEntityOfPage: `${SITE}/about`,
+  image: `${SITE}/img/hero-laptop.webp`,
+  about: { "@type": "SoftwareApplication", name: "Lagsmith", url: SITE },
+};
+const rows: [string, string, string][] = [
+  ["VALORANT felt laggier than before", "Drive C: had 13.6 GB free (about 9 percent), so the page file had little room. About 2 GB of RAM was free, and the integrated graphics shared RAM that ran as a single channel (one stick of two slots).", "Storage Cleaner, Memory and Hardware"],
+  ["The graphics driver \"stopped responding\"", "Event 4101 showed no driver resets in 30 days. The freezes were system hangs before a crash, not the graphics driver failing on its own.", "Dashboard and Hardware (30-day driver reset count)"],
+  ["Blue screen 0xCE", "A driver unloaded while work was still pending (DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONS).", "Crash Detective (stop code in plain English)"],
+  ["Blue screen 0x50", "Windows read invalid memory in an area that must always be present (PAGE_FAULT_IN_NONPAGED_AREA).", "Crash Detective"],
+  ["The crash dump named vgk.sys", "The kernel driver of Riot Vanguard was loaded in both dumps. That made it the top suspect, not proof.", "Crash Detective, Analyze dumps (names the suspect driver)"],
+  ["vgm.exe crashed 45 minutes before the 0x50 blue screen", "Vanguard's own process failed shortly before the system crash, which supported the suspicion.", "Crash Detective (app crashes and hangs)"],
+  ["SFC and DISM", "SFC repaired one unrelated file. DISM stopped with error 0x800f0915 because it could not find its repair source.", "System Repair (SFC, DISM and a restore point)"],
+];
+const principles: [string, string][] = [
+  ["Read-only by default", "Scanning only reads what Windows already records: event logs, hardware details, disk usage and startup entries. Nothing changes until you decide."],
+  ["Review before change", "Every fix shows the exact changes first. You tick only what you want, then confirm."],
+  ["Undo after", "Every change is logged in History and most can be undone. When one cannot, such as removing a Store app, Lagsmith says so before you confirm."],
+  ["Anti-cheat safety", "Lagsmith never opens or changes game or anti-cheat processes, files or services, installs no drivers and refuses all changes while a game runs. It reports Secure Boot and TPM status and never changes them."],
+  ["Privacy", "It sends nothing to its author: no accounts, analytics or telemetry. The only network use is the Windows Update driver check, which goes to Microsoft."],
+  ["Evidence, not scores", "No fake health scores, no registry optimizers and no promised FPS. Each finding shows where its data came from."],
+];
+---
+
+<Base
+  title="Why Lagsmith exists"
+  description="Lagsmith began on 25 November 2026 when a ThinkPad lagged and blue-screened in VALORANT. Read what each symptom meant and which Lagsmith feature now checks it."
+  jsonLd={[article]}
+  ogType="article"
+>
+  <div class="wrap">
+    <article class="prose">
+      <h1>Why Lagsmith exists</h1>
+      <p class="lead"><strong>Short answer:</strong> Lagsmith exists because a ThinkPad T480 that lagged and blue-screened in VALORANT on 25 November 2026 was fixed by hand, by checking one cause at a time. Those checks became an app that runs them for you, shows the evidence, and changes only what you approve.</p>
+
+      <h2 id="story">What happened on 25 November 2026?</h2>
+      <p>The author's Lenovo ThinkPad T480 (Intel Core i7-8650U, Intel UHD Graphics 620, 8 GB of RAM) was running VALORANT worse than usual. Then the graphics driver stopped responding, and Windows showed a blue screen. It had crashed before, with stop code 0x50 on 24 November and 0xCE on 25 November. The crash dumps showed <code>vgk.sys</code>, the kernel driver of Riot Vanguard, loaded in both cases.</p>
+      <p>The fix was not one trick. It was a list of checks, done by hand with Event Viewer, dump files, disk tools and the SFC and DISM commands. Along the way the author uninstalled Vanguard to reinstall it cleanly, cleared developer caches, moved a large WSL disk to another drive, switched off startup apps and turned off Game Bar background recording. Drive C: went from about 12 GB free to about 47 GB free. Afterwards the author reported the game ran smoothly. Several changes were made at once, so no one of them can be named as the cure.</p>
+      <p>Repeating this by hand is slow and easy to get wrong. The full notes, including the mistakes made along the way, are in the <a href={`${REPO}/blob/main/docs/CASE-STUDY.md`} rel="noopener">case study</a> in the repository.</p>
+
+      <h2 id="symptoms">What did each symptom mean, and which feature checks it?</h2>
+      <table>
+        <thead><tr><th>Symptom or finding</th><th>What it meant</th><th>Lagsmith feature</th></tr></thead>
+        <tbody>
+          {rows.map(([a, b, c]) => <tr><td>{a}</td><td>{b}</td><td>{c}</td></tr>)}
+        </tbody>
+      </table>
+      <p>The conclusion was cautious: Riot Vanguard was the top suspect for the crashes, and a nearly full drive, low free RAM and single-channel integrated graphics explained the lag. For the same checks done by hand, see the guides on <a href="/guides/blue-screen-which-driver">finding the driver behind a blue screen</a> and <a href="/guides/pc-lag-in-games">the causes of lag in games</a>.</p>
+
+      <h2 id="who">Who built Lagsmith?</h2>
+      <p>Lagsmith is built by <a href={AUTHOR.url} rel="noopener">KamalSDhami</a>, an independent developer, as an open-source project under the MIT licence. It is written with Tauri 2, using Rust for the scans and actions and React for the interface. It is free, with no accounts or paid tiers, and the code is public on <a href={REPO} rel="noopener">GitHub</a>, where issues and pull requests are welcome. Lagsmith is not affiliated with Microsoft or Riot Games.</p>
+
+      <h2 id="principles">What principles guide it?</h2>
+      <ul>
+        {principles.map(([t, d]) => <li><strong>{t}.</strong> {d}</li>)}
+      </ul>
+
+      <h2 id="next">Where do I go next?</h2>
+      <p>Read the <a href="/docs">documentation</a> to install it and run a first scan, the <a href="/faq">FAQ</a> for quick answers, or the <a href="/guides">Windows guides</a>. Download the installer from the <a href={`${REPO}/releases`} rel="noopener">GitHub releases page</a>.</p>
+    </article>
+  </div>
+</Base>
