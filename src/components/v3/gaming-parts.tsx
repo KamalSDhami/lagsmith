@@ -10,7 +10,7 @@ import {
   WarningFilled,
   type FluentIcon,
 } from "@fluentui/react-icons";
-import type { AntiCheat, SystemState } from "../../types";
+import type { AntiCheat, GamePreset, SystemState } from "../../types";
 import { useSys } from "../../lib/useSystemData";
 import { valorantRequirements, VALORANT_NOTE, type Check } from "../../lib/requirements";
 import { PROTECTED_REASON } from "../../lib/protected";
@@ -19,13 +19,19 @@ import { Badge } from "../ui/badge";
 import { Show } from "../Show";
 import { cn } from "../../lib/cn";
 
-export type Profile = "off" | "balanced" | "competitive";
+export type Profile = GamePreset;
 
 const PROFILES: { id: Profile; title: string; hint: string; icon: FluentIcon }[] = [
   { id: "off", title: "Off", hint: "No changes", icon: PowerRegular },
   { id: "balanced", title: "Balanced", hint: "Game Mode, Balanced power", icon: LayerRegular },
   { id: "competitive", title: "Competitive", hint: "Max performance", icon: FlashRegular },
 ];
+
+/** Preset choices for a Select (game profiles use the same three presets as the picker below). */
+export const PRESET_OPTIONS: { value: Profile; label: string }[] = PROFILES.map((p) => ({ value: p.id, label: p.title }));
+
+/** True when Riot Vanguard is installed. The one game Lagsmith can name from real data. */
+export const hasVanguard = (ac: AntiCheat[] | undefined) => !!ac?.some((a) => /vanguard/i.test(a.name));
 
 /** Three profiles, one choice. Picking one only changes what is staged; Windows is untouched until Review. */
 export function ProfilePicker({ value, onChange }: { value: Profile; onChange: (p: Profile) => void }) {

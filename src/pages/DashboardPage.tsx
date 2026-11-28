@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import {
   BroomRegular,
   ChevronRightRegular,
@@ -22,6 +22,8 @@ import {
 import { Card } from "../components/ui/card";
 import { Button } from "../components/ui/button";
 import { Switch } from "../components/ui/switch";
+import { Select } from "../components/ui/select";
+import { useSettings } from "../lib/settings";
 import { Bar, usePerf } from "../components/ui/viz";
 import { StatCards } from "../components/StatCards";
 import { TopFindings } from "../components/TopFindings";
@@ -178,33 +180,38 @@ function Performance() {
 }
 
 function GameProfile({ onOpen }: { onOpen: Open }) {
-  const { data } = useSys();
-  const ac = value(data.get_anticheat);
-  const prefs = value(data.get_gpu_preferences);
-  // Games we can name from real data: VALORANT when Riot Vanguard is installed, plus apps with a GPU preference.
-  const games = useMemo(() => {
-    const out: string[] = [];
-    if (ac?.some((a) => /vanguard/i.test(a.name))) out.push("VALORANT");
-    for (const p of prefs ?? []) {
-      const n = p.name;
-      if (n && !out.includes(n) && out.length < 6) out.push(n);
-    }
-    return out;
-  }, [ac, prefs]);
+  const { settings, update } = useSettings();
+  const profiles = settings.gameProfiles;
+  const active = profiles.find((p) => p.id === settings.activeProfile);
   return (
     <SideCard icon={XboxControllerRegular} title="Game Profile">
       <div className="flex items-center gap-3 rounded-[12px] border border-line bg-raised p-3">
-        <span className="grid size-12 shrink-0 place-items-center rounded-[12px] border border-line bg-surface text-accent">
-          <XboxControllerRegular fontSize={26} aria-hidden />
-        </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-caption text-muted">Optimized settings for</p>
-          <p className="truncate text-[1.0625rem] font-semibold">{games[0] ?? "Your games"}</p>
+          {profiles.length === 0 ? (
+            <>
+              <p className="truncate text-[1.0625rem] font-semibold">No profiles yet</p>
+              <Button variant="link" onClick={() => onOpen("gaming", "game-profiles")} className="text-caption">
+                Create profile
+              </Button>
+            </>
+          ) : (
+            <>
+              <p className="mb-1 text-caption text-muted">Game profile</p>
+              <Select
+                label="Game profile"
+                value={active?.id ?? ""}
+                options={profiles.map((p) => ({ value: p.id, label: p.name }))}
+                onChange={(id) => void update({ activeProfile: id })}
+                className="w-full min-w-0!"
+              />
+            </>
+          )}
         </div>
         <button
           onClick={() => onOpen("gaming")}
           aria-label="Open Gaming Mode"
-          className="btn-primary grid size-11 shrink-0 place-items-center rounded-[12px] bg-primary text-primary-ink"
+          disabled={profiles.length === 0}
+          className="btn-primary grid size-11 shrink-0 place-items-center rounded-[12px] bg-primary text-primary-ink disabled:opacity-50"
         >
           <PlayFilled fontSize={20} aria-hidden />
         </button>

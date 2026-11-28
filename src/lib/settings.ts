@@ -14,6 +14,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   startWithWindows: false,
   autoClean: { enabled: false, thresholdPercent: 85 },
   closeToTray: true,
+  gameProfiles: [],
+  activeProfile: null,
 };
 
 const LS = "lagsmith.settings";

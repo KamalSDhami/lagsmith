@@ -11,6 +11,9 @@ use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_SET_VALUE};
 pub const MIN_THRESHOLD: u8 = 60;
 pub const MAX_THRESHOLD: u8 = 95;
 const DEFAULT_THRESHOLD: u8 = 85;
+pub const MAX_PROFILES: usize = 20;
+const MAX_NAME: usize = 40;
+const MAX_EXE: usize = 260;
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN_VALUE: &str = "Lagsmith";
 
@@ -38,6 +41,26 @@ impl Default for AutoClean {
     }
 }
 
+/// What a game profile stages on the Gaming Mode page. Same three presets as the profile picker.
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum Preset {
+    Off,
+    Balanced,
+    Competitive,
+}
+
+/// A user-made game profile. `exe` is stored as text only: Lagsmith never reads, runs or touches that file.
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct GameProfile {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub exe: Option<String>,
+    pub preset: Preset,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -47,29 +70,75 @@ pub struct Settings {
     pub auto_clean: AutoClean,
     /// Closing the window keeps Lagsmith in the tray (the window and its WebView are destroyed). On by default.
     pub close_to_tray: bool,
+    pub game_profiles: Vec<GameProfile>,
+    /// Id of one of `game_profiles`, or none.
+    pub active_profile: Option<String>,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { theme: Theme::default(), sidebar_collapsed: false, start_with_windows: false, auto_clean: AutoClean::default(), close_to_tray: true }
+        Self {
+            theme: Theme::default(),
+            sidebar_collapsed: false,
+            start_with_windows: false,
+            auto_clean: AutoClean::default(),
+            close_to_tray: true,
+            game_profiles: Vec::new(),
+            active_profile: None,
+        }
     }
 }
 
 impl Settings {
-    pub fn validate(&self) -> Result<(), String> {
+    fn validate_threshold(&self) -> Result<(), String> {
         let t = self.auto_clean.threshold_percent;
         if !(MIN_THRESHOLD..=MAX_THRESHOLD).contains(&t) {
             return Err(format!("Auto-clean threshold must be between {MIN_THRESHOLD}% and {MAX_THRESHOLD}%"));
         }
         Ok(())
     }
+
+    fn validate_profiles(&self) -> Result<(), String> {
+        if self.game_profiles.len() > MAX_PROFILES {
+            return Err(format!("You can have at most {MAX_PROFILES} game profiles"));
+        }
+        for (i, p) in self.game_profiles.iter().enumerate() {
+            if p.id.trim().is_empty() || self.game_profiles[..i].iter().any(|q| q.id == p.id) {
+                return Err("Each game profile needs its own id".into());
+            }
+            let n = p.name.trim().chars().count();
+            if n == 0 || n > MAX_NAME {
+                return Err(format!("A game profile name must be 1 to {MAX_NAME} characters"));
+            }
+            if let Some(e) = &p.exe {
+                if e.chars().count() > MAX_EXE || !e.to_ascii_lowercase().ends_with(".exe") {
+                    return Err(format!("The game .exe path must end in .exe and be at most {MAX_EXE} characters"));
+                }
+            }
+        }
+        if let Some(a) = &self.active_profile {
+            if !self.game_profiles.iter().any(|p| &p.id == a) {
+                return Err("The active game profile doesn't exist".into());
+            }
+        }
+        Ok(())
+    }
+
+    pub fn validate(&self) -> Result<(), String> {
+        self.validate_threshold()?;
+        self.validate_profiles()
+    }
 }
 
 /// A damaged file or an out-of-range value never blocks the app: it falls back to the default.
 pub fn parse(bytes: &[u8]) -> Settings {
     let mut s: Settings = serde_json::from_slice(bytes).unwrap_or_default();
-    if s.validate().is_err() {
+    if s.validate_threshold().is_err() {
         s.auto_clean.threshold_percent = DEFAULT_THRESHOLD;
+    }
+    if s.validate_profiles().is_err() {
+        s.game_profiles.clear();
+        s.active_profile = None;
     }
     s
 }
@@ -177,5 +246,54 @@ mod tests {
         for bad in [r"C:\x\cmd.exe", r"C:\x\lagsmith-helper.exe", r"lagsmith.exe", r"C:\x\lagsmith.exe.bat"] {
             assert!(run_command(Path::new(bad)).is_err(), "{bad}");
         }
+    }
+
+    fn prof(id: &str, name: &str, exe: Option<&str>) -> GameProfile {
+        GameProfile { id: id.into(), name: name.into(), exe: exe.map(Into::into), preset: Preset::Balanced }
+    }
+    fn with_profiles(list: Vec<GameProfile>, active: Option<&str>) -> Settings {
+        Settings { game_profiles: list, active_profile: active.map(Into::into), ..Default::default() }
+    }
+
+    #[test]
+    fn old_settings_without_profiles_still_load() {
+        let s = parse(br#"{"theme":"light","sidebarCollapsed":true,"startWithWindows":false,"autoClean":{"enabled":true,"thresholdPercent":70},"closeToTray":false}"#);
+        assert!(s.game_profiles.is_empty() && s.active_profile.is_none());
+        assert_eq!((s.theme, s.auto_clean.threshold_percent, s.close_to_tray), (Theme::Light, 70, false));
+    }
+
+    #[test]
+    fn profiles_round_trip_camel_case() {
+        let s = with_profiles(vec![prof("a", "VALORANT", Some(r"C:\Games\v.EXE"))], Some("a"));
+        let json = serde_json::to_string(&s).unwrap();
+        assert!(json.contains("gameProfiles") && json.contains("activeProfile") && json.contains(r#""preset":"balanced""#));
+        assert_eq!(parse(json.as_bytes()), s);
+        assert!(serde_json::from_str::<Settings>(r#"{"gameProfiles":[{"id":"a","name":"x","preset":"turbo"}]}"#).is_err());
+    }
+
+    #[test]
+    fn profile_validation() {
+        assert!(with_profiles(vec![prof("a", " Apex ", None), prof("b", "CS2", Some("c:\\x\\cs2.exe"))], Some("b")).validate().is_ok());
+        let many: Vec<_> = (0..20).map(|i| prof(&i.to_string(), "g", None)).collect();
+        assert!(with_profiles(many.clone(), None).validate().is_ok());
+        let mut over = many;
+        over.push(prof("20", "g", None));
+        assert!(with_profiles(over, None).validate().is_err());
+        assert!(with_profiles(vec![prof("a", "x", None), prof("a", "y", None)], None).validate().is_err()); // duplicate id
+        assert!(with_profiles(vec![prof("", "x", None)], None).validate().is_err());
+        assert!(with_profiles(vec![prof("a", "   ", None)], None).validate().is_err());
+        assert!(with_profiles(vec![prof("a", &"n".repeat(41), None)], None).validate().is_err());
+        assert!(with_profiles(vec![prof("a", &"n".repeat(40), None)], None).validate().is_ok());
+        assert!(with_profiles(vec![prof("a", "x", Some(r"C:\g\game.bat"))], None).validate().is_err());
+        let long = format!("C:\\{}.exe", "d".repeat(257));
+        assert!(with_profiles(vec![prof("a", "x", Some(&long))], None).validate().is_err());
+        assert!(with_profiles(vec![prof("a", "x", None)], Some("missing")).validate().is_err());
+    }
+
+    #[test]
+    fn bad_profiles_on_disk_are_dropped_not_fatal() {
+        let s = parse(br#"{"theme":"light","gameProfiles":[{"id":"a","name":"","preset":"off"}],"activeProfile":"a"}"#);
+        assert!(s.game_profiles.is_empty() && s.active_profile.is_none());
+        assert_eq!(s.theme, Theme::Light);
     }
 }
