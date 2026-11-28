@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Main window: only Lagsmith's own commands: read-only scans, plus apply_changes/undo_change, which validate everything in Rust. Only the event listener core permissions, for the close prompt.",
+  "description": "Main window: only Lagsmith's own commands: read-only scans, plus apply_changes/undo_change, which validate everything in Rust. Core permissions: event listeners for the close prompt, and window controls for the custom title bar.",
   "windows": ["main"],
   "permissions": [
     "allow-get-hardware",
@@ -32,6 +32,12 @@
     "allow-clean-memory",
     "allow-open-external",
     "core:event:allow-listen",
-    "core:event:allow-unlisten"
+    "core:event:allow-unlisten",
+    "core:window:allow-start-dragging",
+    "core:window:allow-internal-toggle-maximize",
+    "core:window:allow-minimize",
+    "core:window:allow-toggle-maximize",
+    "core:window:allow-is-maximized",
+    "core:window:allow-close"
   ]
 }

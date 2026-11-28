@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Sidebar, useSidebar } from "./components/Sidebar";
 import { SampleBanner } from "./components/SampleBanner";
+import { TitleBar } from "./components/TitleBar";
+import { Tour } from "./components/Tour";
 import { SettingsPage } from "./pages/SettingsPage";
 import { loadSettings, watchSystemTheme } from "./lib/settings";
 import { navDots } from "./lib/navDots";
@@ -104,6 +106,7 @@ export default function App() {
       <NavContext.Provider value={{ from: target.from, go, layout }}>
       <ReviewProvider>
         <CloseGuard />
+        <Tour />
         <button
           onClick={() => main.current?.querySelector<HTMLElement>("h1")?.focus()}
           className="sr-only z-50 rounded-lg bg-surface px-3 py-2 text-[0.875rem] font-medium shadow-pop focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
@@ -111,6 +114,7 @@ export default function App() {
           Skip to content
         </button>
         <div className="flex h-full min-w-[1100px] flex-col">
+          <TitleBar collapsed={collapsed} onToggle={toggle} />
           <SampleBanner />
           <div className="flex min-h-0 flex-1">
           <Sidebar
@@ -124,7 +128,7 @@ export default function App() {
             dots={dots}
           />
           <main ref={main} id="main" className="min-w-0 flex-1 overflow-y-auto">
-            <div className={`mx-auto flex max-w-[1200px] flex-col px-6 ${layout === "fit" ? "h-full pt-5 pb-5" : "min-h-full pt-5 pb-5"}`}>
+            <div key={page} className={`animate-page mx-auto flex max-w-[1200px] flex-col px-6 ${layout === "fit" ? "h-full pt-5 pb-5" : "min-h-full pt-5 pb-5"}`}>
               {page === "dashboard" && (
                 <div className="flex flex-col gap-4">
                   <TopBar
@@ -133,7 +137,7 @@ export default function App() {
                   />
                   <ScanHero onScan={startScan} scanning={scanning} finishedAt={scan?.finishedAt ?? null} />
                   <StatCards data={data} retry={load} onOpen={open} />
-                  <TopFindings data={data} retry={load} onOpen={open} />
+                  <div data-tour="findings"><TopFindings data={data} retry={load} onOpen={open} /></div>
                 </div>
               )}
               {page === "scan" && <ScanPage onStart={runScan} onOpen={(p, f) => go(p, f, "scan")} />}
