@@ -2,17 +2,31 @@ import type { ReactNode } from "react";
 import { ArrowLeftRegular } from "@fluentui/react-icons";
 import { cn } from "../lib/cn";
 import { useNav } from "../lib/navContext";
-import { pageLabel } from "../pages/nav";
+import { PAGE_EYEBROW, pageLabel } from "../pages/nav";
+import mountains from "../assets/art/mountains.webp";
 
 /** H1 + one-line subtitle (spec 3.2). Shared by Dashboard (TopBar) and Page. */
-export function PageHeading({ title, subtitle }: { title: ReactNode; subtitle?: ReactNode }) {
+export function PageHeading({ title, subtitle, eyebrow }: { title: ReactNode; subtitle?: ReactNode; eyebrow?: string }) {
   return (
     <div className="min-w-0">
-      <h1 tabIndex={-1} className="text-h1 font-semibold tracking-tight">
+      {eyebrow && <p className="mb-1 text-caption font-semibold tracking-[0.06em] text-eyebrow uppercase">{eyebrow}</p>}
+      <h1 tabIndex={-1} className="text-h1 font-bold tracking-tight">
         {title}
       </h1>
-      {subtitle && <p className="mt-0.5 text-body text-muted">{subtitle}</p>}
+      {subtitle && <p className="mt-1 text-[0.9375rem] text-muted">{subtitle}</p>}
     </div>
+  );
+}
+
+/** Mountain art behind the page header, right side, faded into the canvas. Decorative. */
+export function HeaderArt() {
+  return (
+    <img
+      src={mountains}
+      alt=""
+      aria-hidden
+      className="header-art art-blend pointer-events-none absolute -top-5 right-0 h-[210px] w-[64%] object-cover object-[60%_30%] opacity-90 select-none [[data-theme=light]_&]:opacity-25 [[data-theme=light]_&]:mix-blend-multiply"
+    />
   );
 }
 
@@ -38,12 +52,13 @@ export function Page({
   /** Classes for the whole page frame, e.g. a max width (Scan, Settings). */
   rootClassName?: string;
 }) {
-  const { from, go, layout } = useNav();
+  const { from, go, layout, page } = useNav();
   const fit = layout === "fit";
   return (
-    <div className={cn("flex flex-col", fit && "h-full min-h-0", rootClassName)}>
-      <header className="flex shrink-0 items-start justify-between gap-6">
-        <PageHeading title={title} subtitle={subtitle} />
+    <div className={cn("relative flex flex-col", fit && "h-full min-h-0", rootClassName)}>
+      <HeaderArt />
+      <header className="relative flex shrink-0 items-start justify-between gap-6 pt-2">
+        <PageHeading title={title} subtitle={subtitle} eyebrow={PAGE_EYEBROW[page]} />
         <div className="flex shrink-0 items-center gap-3">
           {from && (
             <button
@@ -57,7 +72,7 @@ export function Page({
           {aside}
         </div>
       </header>
-      <div className={cn("mt-4 flex flex-col gap-4", fit && "min-h-0 flex-1", className)}>{children}</div>
+      <div className={cn("relative mt-6 flex flex-col gap-4", fit && "min-h-0 flex-1", className)}>{children}</div>
     </div>
   );
 }

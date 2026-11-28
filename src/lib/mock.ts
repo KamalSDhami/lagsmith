@@ -140,6 +140,7 @@ function base(): Commands {
         { name: "Windows Explorer", processes: 1, bytes: gb(0.2) },
         { name: "Microsoft Defender", processes: 2, bytes: gb(0.2) },
       ],
+      breakdown: { appsBytes: gb(4.6), systemBytes: gb(1.1), standbyBytes: gb(1.0), freeBytes: gb(1.1) },
     },
     get_security: { memoryIntegrity: true },
     check_driver_updates: { checkedAt: new Date().toISOString(), updates: [] },
@@ -369,6 +370,14 @@ function extra(): ExtraCommands {
     get_findings_history: fixtures.includes("resolved")
       ? [{ id: "crashes", state: "resolved", firstSeen: timeAgo(12, 9, 0), lastSeen: timeAgo(4, 9, 0), lastEvidence: "2 blue screens in the last 7 days", resolvedAt: timeAgo(3, 9, 0), resolvedEvidence: "No blue screen in the last 7 days", cameBack: false }]
       : [],
+    get_perf: { cpu: 28, memory: 54, disk: 19, gpu: 12 },
+    get_memory_history: {
+      samples: Array.from({ length: 120 }, (_, i) => ({
+        t: new Date(Date.now() - (119 - i) * 30_000).toISOString(),
+        usedPercent: Math.round(76 + 6 * Math.sin(i / 9) + 2 * Math.sin(i / 2.3)),
+      })),
+    },
+    get_app_icons: {},
     get_dump_analysis: fixtures.includes("savedDumps") ? { analyzedAt: timeAgo(1, 20, 0), dumps: Object.values(MOCK_DUMPS).map((x) => structuredClone(x)) } : null,
   };
   return extraState;

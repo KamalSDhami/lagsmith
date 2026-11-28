@@ -20,8 +20,8 @@ static LOCK: Mutex<()> = Mutex::new(());
 #[serde(rename_all = "lowercase")]
 pub enum Theme {
     Light,
-    Dark,
     #[default]
+    Dark,
     System,
 }
 
@@ -140,7 +140,7 @@ mod tests {
     fn defaults_are_off_and_85() {
         let d = Settings::default();
         assert!(!d.auto_clean.enabled && !d.start_with_windows);
-        assert_eq!((d.auto_clean.threshold_percent, d.theme), (85, Theme::System));
+        assert_eq!((d.auto_clean.threshold_percent, d.theme), (85, Theme::Dark));
     }
 
     #[test]

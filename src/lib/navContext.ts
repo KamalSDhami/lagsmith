@@ -9,7 +9,8 @@ interface NavState {
   go: Go;
   /** Scroll model of the current page (see PAGE_LAYOUT in pages/nav.ts). */
   layout: "fit" | "flow";
+  page: Page;
 }
 
-export const NavContext = createContext<NavState>({ from: null, go: () => {}, layout: "fit" });
+export const NavContext = createContext<NavState>({ from: null, go: () => {}, layout: "fit", page: "dashboard" });
 export const useNav = () => useContext(NavContext);

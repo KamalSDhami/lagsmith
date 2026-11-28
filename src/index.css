@@ -24,6 +24,8 @@
   --color-accent: var(--c-accent);
   --color-accent-soft: var(--c-accent-soft);
   --color-accent-bar: var(--c-accent-bar);
+  --color-accent-line: var(--c-accent-line);
+  --color-eyebrow: var(--c-eyebrow);
   --color-tile: var(--c-tile);
   --color-tile-ink: var(--c-tile-ink);
 
@@ -69,8 +71,8 @@
   --radius-dialog: 20px;
 
   /* Type scale (spec 5.2). Pair with leading + weight utilities. */
-  --text-h1: 1.625rem;
-  --text-h1--line-height: 2rem;
+  --text-h1: 2.125rem;
+  --text-h1--line-height: 2.5rem;
   --text-h2: 1.125rem;
   --text-h2--line-height: 1.5rem;
   --text-card: 0.9375rem;
@@ -98,16 +100,18 @@
   --c-hover: #e7e7ec;
   --c-strong: #d4d4dc;
 
-  --c-accent: #4f4cd0;
-  --c-accent-soft: #e8e7fb;
-  --c-accent-bar: #5b58dc;
-  --c-tile: #efeefc;
-  --c-tile-ink: #4f4cd0;
+  --c-accent: #c26a0a;
+  --c-accent-soft: #fdf0e0;
+  --c-accent-line: #f1c98f;
+  --c-eyebrow: #b0700f;
+  --c-accent-bar: #e08a1e;
+  --c-tile: #fbf1e4;
+  --c-tile-ink: #c26a0a;
 
-  --c-primary: #1c1c1f;
-  --c-primary-ink: #ffffff;
-  --c-primary-hover: #33333a;
-  --c-primary-off: #55555c;
+  --c-primary: #f0a040;
+  --c-primary-ink: #1a1206;
+  --c-primary-hover: #f5b25e;
+  --c-primary-off: #e9cfa6;
 
   --c-off: #8e8e98;
 
@@ -131,49 +135,51 @@
 }
 
 [data-theme="dark"] {
+  /* v3 (owner mockups, docs/V3-SPEC.md): near-black blue-grey canvas, orange accent. */
   color-scheme: dark;
-  --c-canvas: #161616;
-  --c-sidebar: #1c1c1c;
-  --c-surface: #202020;
-  --c-raised: #2a2a2a;
-  --c-line: #353535;
-  --c-ink: #f5f5f5;
-  --c-muted: #a3a3a3;
-  --c-subtle: #292929;
-  --c-hover: #2c2c2c;
-  --c-strong: #4a4a4a;
+  --c-canvas: #0f1114;
+  --c-sidebar: #111317;
+  --c-surface: #1a1c20;
+  --c-raised: #202227;
+  --c-line: #26282d;
+  --c-ink: #e8eaec;
+  --c-muted: #918e92;
+  --c-subtle: #202227;
+  --c-hover: #24262b;
+  --c-strong: #3a3c42;
 
-  --c-accent: #9d9bf5;
-  --c-accent-soft: #2e2e3d;
-  --c-accent-bar: #8280e8;
-  --c-tile: #2a2a38;
-  --c-tile-ink: #9d9bf5;
+  --c-accent: #f5a847;
+  --c-accent-soft: #2c1f12;
+  --c-accent-line: #5a3d17;
+  --c-accent-bar: #f5a847;
+  --c-eyebrow: #e0b25a;
+  --c-tile: #202227;
+  --c-tile-ink: #f5a847;
 
-  --c-primary: #f5f5f5;
-  --c-primary-ink: #161616;
-  --c-primary-hover: #dcdcdc;
-  --c-primary-off: #8a8a8a;
+  --c-primary: #f5a847;
+  --c-primary-ink: #1a1206;
+  --c-primary-hover: #f8b656;
+  --c-primary-off: #6b5130;
 
-  --c-off: #5a5a5a;
+  --c-off: #4a4c52;
 
-  --c-danger: #ff8f94;
-  --c-danger-soft: #3a2123;
+  --c-danger: #ff6b6b;
+  --c-danger-soft: #3a1b1d;
   --c-warning: #f2b84b;
-  --c-warning-soft: #372d17;
+  --c-warning-soft: #33270f;
   --c-warning-icon: #f2b84b;
-  --c-success: #6fcf8a;
-  --c-success-soft: #1d3123;
+  --c-success: #3fbf7a;
+  --c-success-soft: #12291d;
   --c-info: #86b6ff;
   --c-info-soft: #1c2a3f;
 
-  --c-data-1: #9d9bf5;
-  --c-data-2: #7a78d8;
-  --c-data-3: #5a58a8;
-  --c-data-4: #8a8a8a;
+  --c-data-1: #8f7cf2;
+  --c-data-2: #6aa8ff;
+  --c-data-3: #f5a847;
+  --c-data-4: #5a5c62;
 
-  /* Dark: borders carry depth, cards get no shadow. */
   --s-card: none;
-  --s-pop: 0 12px 32px rgb(0 0 0 / 0.5), 0 0 0 1px #3d3d3d;
+  --s-pop: 0 16px 40px rgb(0 0 0 / 0.55), 0 0 0 1px #2c2e33;
 }
 
 @layer base {
@@ -311,4 +317,28 @@ dialog[open]::backdrop {
   from {
     opacity: 0;
   }
+}
+
+/* v3 primary: orange gradient with a soft glow (mockups). */
+.btn-primary {
+  background-image: linear-gradient(180deg, #f8b656, #f0a040);
+  box-shadow: 0 6px 18px -8px rgb(245 168 71 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.25);
+}
+.btn-primary:hover:enabled {
+  background-image: linear-gradient(180deg, #fac06a, #f3aa4e);
+}
+.btn-primary:disabled {
+  background-image: none;
+  box-shadow: none;
+}
+/* Page header art: mountains fade into the canvas on the left and bottom. */
+.header-art {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 35%), linear-gradient(180deg, #000 55%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0%, #000 35%), linear-gradient(180deg, #000 55%, transparent 100%);
+  mask-composite: intersect;
+}
+/* Art with black backgrounds blends into dark surfaces. */
+.art-blend {
+  mix-blend-mode: lighten;
 }

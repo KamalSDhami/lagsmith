@@ -9,7 +9,7 @@ export type AppSettings = Settings;
 export type SidebarPref = "auto" | "expanded" | "collapsed";
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  theme: "system",
+  theme: "dark",
   sidebarCollapsed: false,
   startWithWindows: false,
   autoClean: { enabled: false, thresholdPercent: 85 },
@@ -29,7 +29,7 @@ function safe<T>(fn: () => T, fallback: T): T {
 
 function readLocal(): AppSettings {
   const raw = safe(() => localStorage.getItem(LS), null);
-  const theme = (safe(() => localStorage.getItem(LS_THEME), null) as ThemePref | null) || "system";
+  const theme = (safe(() => localStorage.getItem(LS_THEME), null) as ThemePref | null) || "dark";
   if (!raw) return { ...DEFAULT_SETTINGS, theme };
   try {
     const p = JSON.parse(raw) as Partial<AppSettings>;

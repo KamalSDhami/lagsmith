@@ -6,7 +6,7 @@ type Size = "sm" | "md" | "lg" | "icon";
 
 /** One filled primary per page state (spec 4.3). Destructive is an outline with danger text. */
 const variants: Record<Variant, string> = {
-  primary: "bg-primary text-primary-ink hover:bg-primary-hover disabled:bg-primary-off disabled:text-primary-ink",
+  primary: "btn-primary bg-primary font-semibold text-primary-ink disabled:bg-primary-off disabled:text-primary-ink/70",
   outline: "border border-line bg-surface text-ink hover:bg-subtle disabled:opacity-50",
   ghost: "text-ink hover:bg-subtle disabled:opacity-50",
   link: "text-accent underline-offset-2 hover:underline px-0 h-auto",
@@ -15,7 +15,7 @@ const variants: Record<Variant, string> = {
 
 const sizes: Record<Size, string> = {
   sm: "h-8 px-3 text-secondary gap-1.5 rounded-[8px]",
-  md: "h-9 px-4 text-body gap-2 rounded-[10px]",
+  md: "h-10 px-4 text-body gap-2 rounded-[10px]",
   lg: "h-12 px-6 text-card gap-2.5 rounded-[10px]",
   icon: "size-10 rounded-[10px]",
 };

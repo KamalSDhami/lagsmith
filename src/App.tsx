@@ -51,7 +51,7 @@ export default function App() {
 
   const hw = value(data.get_hardware);
   const userName = hw?.userName || null;
-  const { collapsed, toggle } = useSidebar();
+  const { collapsed, toggle } = useSidebar(page);
   const dots = navDots(data);
   const layout = PAGE_LAYOUT[page];
 
@@ -103,7 +103,7 @@ export default function App() {
   return (
     <SysContext.Provider value={sys}>
       <FindingsContext.Provider value={findingsStore}>
-      <NavContext.Provider value={{ from: target.from, go, layout }}>
+      <NavContext.Provider value={{ from: target.from, go, layout, page }}>
       <ReviewProvider>
         <CloseGuard />
         <Tour />
@@ -114,7 +114,7 @@ export default function App() {
           Skip to content
         </button>
         <div className="flex h-full min-w-[1100px] flex-col">
-          <TitleBar collapsed={collapsed} onToggle={toggle} />
+          <TitleBar />
           <SampleBanner />
           <div className="flex min-h-0 flex-1">
           <Sidebar
@@ -128,7 +128,7 @@ export default function App() {
             dots={dots}
           />
           <main ref={main} id="main" className="min-w-0 flex-1 overflow-y-auto">
-            <div key={page} className={`animate-page mx-auto flex max-w-[1200px] flex-col px-6 ${layout === "fit" ? "h-full pt-5 pb-5" : "min-h-full pt-5 pb-5"}`}>
+            <div key={page} className={`animate-page mx-auto flex max-w-[1600px] flex-col px-8 ${layout === "fit" ? "h-full pt-5 pb-5" : "min-h-full pt-5 pb-5"}`}>
               {page === "dashboard" && (
                 <div className="flex flex-col gap-4">
                   <TopBar
