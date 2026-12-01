@@ -1,7 +1,7 @@
 // Single source of truth for facts reused by faq.astro, the guides hub, the sitemap page and /llms-full.txt.
 export const SITE = "https://lagsmith.kamaldhami.in";
 export const REPO = "https://github.com/KamalSDhami/lagsmith";
-export const AUTHOR = { name: "KamalSDhami", url: "https://github.com/KamalSDhami" };
+export const AUTHOR = { name: "Kamal Dhami", url: "https://kamaldhami.in/", github: "https://github.com/KamalSDhami" };
 export const VERSION = "1.0.0";
 export const RELEASED = "2026-11-29";
 export const INSTALLER = { name: "Lagsmith_1.0.0_x64-setup.exe", size: "2.4 MB" };

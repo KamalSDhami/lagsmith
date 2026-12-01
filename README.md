@@ -106,3 +106,5 @@ Lagsmith grew out of a real fix on a ThinkPad T480 that was crashing during Valo
 [MIT](LICENSE). Third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 Lagsmith is an independent project, not affiliated with Microsoft, Riot Games or any game or anti-cheat vendor. Windows is a trademark of Microsoft Corporation.
+
+Website: [lagsmith.kamaldhami.in](https://lagsmith.kamaldhami.in). Built by [Kamal Dhami](https://kamaldhami.in/).
