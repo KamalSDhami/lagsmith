@@ -22,7 +22,7 @@ const canonical = new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, "").re
 const fullTitle = title === "Lagsmith" ? "Lagsmith: Free Windows PC Optimizer for Gaming Lag & Crashes" : `${title} | Lagsmith`;
 const ogImage = new URL(image, site).href;
 const REPO = "https://github.com/KamalSDhami/lagsmith";
-const AUTHOR = { "@type": "Person", name: "KamalSDhami", url: "https://github.com/KamalSDhami" };
+const AUTHOR = { "@type": "Person", name: "Kamal Dhami", url: "https://kamaldhami.in/", sameAs: ["https://github.com/KamalSDhami"] };
 
 // Structured data every page carries: who makes it and what it is (helps search engines and AI answer engines cite it).
 const base = [
@@ -85,7 +85,8 @@ const breadcrumb =
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#0f1114" />
     <meta name="color-scheme" content="dark" />
-    <meta name="author" content="KamalSDhami" />
+    <meta name="author" content="Kamal Dhami" />
+    <link rel="author" href="https://kamaldhami.in/" />
     {noindex && <meta name="robots" content="noindex" />}
     <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM summary" />
     <meta property="og:type" content={ogType} />

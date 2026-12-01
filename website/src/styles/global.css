@@ -561,3 +561,18 @@ section.block {
 .prose a.btn-outline {
   color: var(--ink);
 }
+
+.footer-base {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+.author-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.author-link:hover {
+  color: var(--accent);
+}
