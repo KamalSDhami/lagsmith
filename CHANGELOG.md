@@ -4,8 +4,11 @@ All notable changes are listed here. Format based on Keep a Changelog.
 
 ## Unreleased
 
+## 1.2.0 (1 December 2026)
+
 ### Changed
 - Licence changed from MIT to GNU GPL v3.0 or later. Releases up to and including 1.1.0 remain available under MIT.
+- Website: keyword homepage title, four new guides (VALORANT blue screen, best power mode for gaming, single-channel RAM, free up space on C:), clean canonical URLs, author links.
 
 ## 1.1.0 (29 November 2026)
 
