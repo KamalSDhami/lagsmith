@@ -2,20 +2,29 @@
 import Base from "../layouts/Base.astro";
 import "../styles/content.css";
 const REPO = "https://github.com/KamalSDhami/lagsmith";
-const text = "MIT License\n\nCopyright (c) 2026 Kamal Singh Dhami\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.";
+import text from "../../../LICENSE?raw";
 ---
 
 <Base
   title="License"
-  description="Lagsmith is free software under the MIT licence. Read the licence text and the third-party notices for the permissively licensed components it includes."
+  description="Lagsmith is free software under the GNU General Public License v3.0 or later. Read what that allows, the full licence text and the third-party notices."
 >
   <div class="wrap">
     <article class="prose">
       <h1>License</h1>
-      <p class="lead">Lagsmith is released under the MIT License. You may use, copy, modify and distribute it, including commercially, as long as the notice below is kept.</p>
+      <p class="lead">Lagsmith is free software, released under the GNU General Public License, version 3 or (at your option) any later version.</p>
+      <h2 id="summary">What this means</h2>
+      <ul>
+        <li>You can use Lagsmith for any purpose, free of charge.</li>
+        <li>You can read, change and share the source code, including commercially.</li>
+        <li>If you distribute Lagsmith or a modified version, you must release it under the same licence and provide its source code.</li>
+        <li>Lagsmith comes with no warranty.</li>
+      </ul>
+      <p>Copyright (C) 2026 Kamal Singh Dhami. Versions up to and including 1.1.0 were released under the MIT License, and those copies remain available under MIT. This summary is not legal advice; the licence text below is what applies.</p>
+      <h2 id="text">Licence text</h2>
       <pre class="license-text">{text}</pre>
       <h2 id="third-party">Third-party notices</h2>
-      <p>Lagsmith includes open-source components, each under its own licence: React (MIT), Lucide icons (ISC), the Inter font (SIL Open Font License 1.1), Tauri and its runtime crates (Apache-2.0 or MIT), and Rust crates such as windows, wmi, winreg and serde (MIT or Apache-2.0). Every crate in the Rust dependency tree is under a permissive licence. The full list is in <a href={`${REPO}/blob/main/THIRD-PARTY-NOTICES.md`} rel="noopener">THIRD-PARTY-NOTICES.md</a>.</p>
+      <p>Lagsmith includes open-source components, each under its own licence: React (MIT), Fluent UI System Icons (MIT), the Inter font (SIL Open Font License 1.1), Tauri and its runtime crates (Apache-2.0 or MIT), and Rust crates such as windows, wmi, winreg and serde (MIT or Apache-2.0). Every crate in the Rust dependency tree is under a permissive licence. The full list is in <a href={`${REPO}/blob/main/THIRD-PARTY-NOTICES.md`} rel="noopener">THIRD-PARTY-NOTICES.md</a>.</p>
       <h2 id="trademarks">Trademarks</h2>
       <p>Windows is a trademark of Microsoft Corporation. VALORANT and Riot Vanguard are trademarks of Riot Games, Inc. Other names belong to their owners. Lagsmith is not affiliated with or endorsed by any of them.</p>
     </article>

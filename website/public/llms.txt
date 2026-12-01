@@ -1,6 +1,6 @@
 # Lagsmith
 
-> Lagsmith is a free, open-source (MIT) Windows 10 and 11 desktop app that finds why a PC lags or crashes and fixes only what the user ticks. Every change has a review step first, is logged in History, and most changes can be undone. It sends no data to its authors: no accounts, no analytics.
+> Lagsmith is a free, open-source (GPL-3.0) Windows 10 and 11 desktop app that finds why a PC lags or crashes and fixes only what the user ticks. Every change has a review step first, is logged in History, and most changes can be undone. It sends no data to its authors: no accounts, no analytics.
 
 Version 1.0.0, released 29 November 2026. Installer Lagsmith_1.0.0_x64-setup.exe (2.4 MB) on GitHub Releases. Built with Tauri 2 (Rust and React) by KamalSDhami. It is not a magic FPS booster: it removes causes of lag (full disk, heavy startup apps, wrong power mode, broken drivers, low memory) and explains blue screens by naming the driver. It never touches game or anti-cheat processes, files or services, and refuses all changes while a game is running. Not affiliated with Microsoft or Riot Games. A longer version of this file is at https://lagsmith.kamaldhami.in/llms-full.txt
 
@@ -25,11 +25,11 @@ Version 1.0.0, released 29 November 2026. Installer Lagsmith_1.0.0_x64-setup.exe
 
 ## Privacy
 - [Privacy policy](https://lagsmith.kamaldhami.in/privacy): the app sends nothing to its authors; the website sets no cookies and runs no analytics
-- [License](https://lagsmith.kamaldhami.in/license): MIT licence and third-party notices
+- [License](https://lagsmith.kamaldhami.in/license): GNU GPL v3 licence and third-party notices
 
 ## Download
 - [Releases](https://github.com/KamalSDhami/lagsmith/releases): Windows installer for Windows 10 and 11 (x64)
 
 ## Source
-- [GitHub repository](https://github.com/KamalSDhami/lagsmith): source code under the MIT licence
+- [GitHub repository](https://github.com/KamalSDhami/lagsmith): source code under the GNU GPL v3 licence
 - [Report an issue](https://github.com/KamalSDhami/lagsmith/issues): bugs and feature requests

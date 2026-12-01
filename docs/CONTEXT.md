@@ -3,7 +3,7 @@
 **Updated:** 28 Nov 2026. Backend added RAM cleaner, settings, findings store, saved dump analysis, `open_external`, battery fix; UI agent wires them. C8 and C9 are built and mock-tested but never run on this PC. Next: owner UAC runs, then `npm run tauri build`.
 
 ## What this is
-Lagsmith: an open-source (MIT) Windows app (Tauri 2 + React) that diagnoses why a PC lags or crashes, shows the evidence, and applies only the fixes the user ticks, with undo. Born from fixing the owner's ThinkPad T480 for VALORANT on 25 Nov 2026 (`docs/CASE-STUDY.md`). **Done means `docs/DEFINITION-OF-DONE.md`**: the app runs every 25 Nov diagnosis by itself.
+Lagsmith: an open-source (GPL-3.0-or-later; MIT up to 1.1.0) Windows app (Tauri 2 + React) that diagnoses why a PC lags or crashes, shows the evidence, and applies only the fixes the user ticks, with undo. Born from fixing the owner's ThinkPad T480 for VALORANT on 25 Nov 2026 (`docs/CASE-STUDY.md`). **Done means `docs/DEFINITION-OF-DONE.md`**: the app runs every 25 Nov diagnosis by itself.
 
 ## Where things are
 - **Code:** `D:\Git\projects\system-ready`. Repo: github.com/KamalSDhami/lagsmith (public). Commit with the noreply email.

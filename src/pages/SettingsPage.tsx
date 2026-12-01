@@ -184,7 +184,7 @@ export function SettingsPage() {
               <LogoMark className="size-10" />
               <div>
                 <p className="text-[1.125rem] font-semibold">Lagsmith</p>
-                <p className="text-secondary text-muted">Version {pkg.version}. MIT licence.</p>
+                <p className="text-secondary text-muted">Version {pkg.version}. GPL-3.0 licence.</p>
               </div>
             </div>
             <ul className="divide-y divide-line border-t border-line">

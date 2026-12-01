@@ -7,7 +7,7 @@ export const RELEASED = "2026-11-29";
 export const INSTALLER = { name: "Lagsmith_1.0.0_x64-setup.exe", size: "2.4 MB" };
 
 export const SUMMARY =
-  "Lagsmith is a free, open-source (MIT) Windows 10 and 11 desktop app that finds why a PC lags or crashes and fixes only what the user ticks. Every change has a review step first, is logged in History, and most changes can be undone. It sends no data to its authors: no accounts, no analytics.";
+  "Lagsmith is a free, open-source (GPL-3.0) Windows 10 and 11 desktop app that finds why a PC lags or crashes and fixes only what the user ticks. Every change has a review step first, is logged in History, and most changes can be undone. It sends no data to its authors: no accounts, no analytics.";
 
 export const FEATURES: [string, string][] = [
   ["Dashboard", "Live CPU, memory and disk use, a summary of your PC and the top findings."],
@@ -37,7 +37,7 @@ export const PRIVACY =
   "The app sends nothing to its authors: no accounts, analytics or telemetry. The only network use is the Windows Update driver check, which goes to Microsoft, and links you click yourself. This website sets no cookies and runs no analytics or trackers.";
 
 export const FAQS: [string, string][] = [
-  ["Is Lagsmith free?", "Yes. Lagsmith is free and open source under the MIT licence. There are no accounts, subscriptions or paid tiers."],
+  ["Is Lagsmith free?", "Yes. Lagsmith is free and open source under the GNU General Public License v3.0 (GPL-3.0). There are no accounts, subscriptions or paid tiers."],
   ["Is it safe to use with VALORANT and other anti-cheat?", "Lagsmith is built to stay away from anti-cheat. It never opens or changes game or anti-cheat processes, files or services, installs no drivers, locks anti-cheat startup entries, and refuses all changes while a game session is running. It is not affiliated with Riot Games, and no vendor has endorsed it, so read the anti-cheat policy in the repository and decide for yourself."],
   ["Can I undo what Lagsmith changes?", "Most changes, yes. Every change shows a review step first and is logged in History, where most can be undone. Debloat is the exception: removed Store apps are not undoable, but you can reinstall them from the Microsoft Store. Items that cannot be undone say so before you confirm."],
   ["Does Lagsmith collect my data?", "No. It sends nothing to its authors: no analytics, no telemetry and no accounts. The only network use is the Windows Update driver check, which goes to Microsoft, and links you click yourself."],

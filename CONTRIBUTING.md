@@ -38,4 +38,4 @@ Changes to the Rust backend should also be checked with `scripts/test-real.ps1` 
 
 Describe what changed and why, link the issue, and say how you tested it. Add screenshots for UI changes.
 
-By contributing you agree your work is licensed under the [MIT License](LICENSE).
+By contributing you agree your work is licensed under the [GNU General Public License v3.0 or later](LICENSE).
