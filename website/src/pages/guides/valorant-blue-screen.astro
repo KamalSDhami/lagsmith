@@ -1,0 +1,79 @@
+---
+import Base from "../../layouts/Base.astro";
+import GuideFoot from "../../components/GuideFoot.astro";
+import "../../styles/content.css";
+import { GUIDES } from "../../content/facts";
+const g = GUIDES[3];
+// [id, question, answer (also in FAQPage JSON-LD), what to do (also in JSON-LD)]
+const items: [string, string, string, string][] = [
+  [
+    "stop-code",
+    "How do I read the stop code after a VALORANT blue screen?",
+    "The stop code is the name or hex number Windows records when it halts, such as DRIVER_UNLOADED_WITHOUT_CANCELLING_PENDING_OPERATIONS (0xCE) or PAGE_FAULT_IN_NONPAGED_AREA (0x50). It tells you the kind of failure, and the crash dump tells you which driver was running.",
+    "Open Event Viewer, go to Windows Logs, then System, and filter for Event ID 1001 from source BugCheck. The entry lists the stop code and the dump file name. The dump itself is in C:\\Windows\\Minidump. The step-by-step method, including WinDbg and the !analyze -v command, is in the guide on which driver caused a blue screen.",
+  ],
+  [
+    "vgk-sys",
+    "What does it mean when the dump names vgk.sys?",
+    "vgk.sys is the kernel driver of Riot Vanguard, the anti-cheat that VALORANT installs. If a dump names it, that driver was the one running when Windows stopped. That makes it a suspect. It does not prove Vanguard is the root cause, because another driver or a hardware fault can leave damage that Vanguard then trips over.",
+    "Check how many of your dumps name vgk.sys. If different drivers appear across dumps, look at the graphics driver, memory and heat first. If vgk.sys appears every time, follow the clean Vanguard reinstall below. A single crash is not a pattern.",
+  ],
+  [
+    "reinstall-vanguard",
+    "Should I reinstall Riot Vanguard?",
+    "Riot's own guidance for Vanguard problems is a clean reinstall, and it is a safe first fix because the Riot Client installs Vanguard again when you launch the game.",
+    "Open Settings, then Apps, then Installed apps, find Riot Vanguard and choose Uninstall. Restart the PC. Then launch the Riot Client and start VALORANT, and it reinstalls Vanguard. Riot's support site at https://support-valorant.riotgames.com/ has the current steps and error code lists, so check it if the message names a code. Do not delete Vanguard files by hand.",
+  ],
+  [
+    "tpm-secure-boot",
+    "Does VALORANT on Windows 11 need TPM 2.0 and Secure Boot?",
+    "Yes. Riot Vanguard requires TPM 2.0 and Secure Boot to be enabled on Windows 11. If either is off, VALORANT will not start and shows an error. This is a startup block, not usually a blue screen, but it is the first thing to rule out.",
+    "To check the TPM, press Win + R, type tpm.msc and press Enter. The Specification Version should read 2.0. To check Secure Boot, press Win + R, type msinfo32 and press Enter, then read Secure Boot State on the System Summary page. It should say On. If it says Off or Unsupported, the setting lives in your PC's UEFI firmware, and the steps differ by maker, so use your motherboard or laptop manual. Changing firmware settings is your decision, so read the manual first.",
+  ],
+  [
+    "gpu-driver",
+    "Can the graphics driver cause VALORANT to crash?",
+    "Yes. A graphics driver that is outdated, half-updated or broken is a common reason games crash or freeze, and it can end in a blue screen. Windows may log a display driver reset as event 4101.",
+    "Download the current driver from your GPU maker (NVIDIA, AMD or Intel), or from your laptop maker if the laptop uses a customized driver. NVIDIA's installer offers Perform a clean installation, which replaces old settings and files, so choose it. Restart afterwards. Do not mix driver pieces from different sources.",
+  ],
+  [
+    "heat-power",
+    "Can overheating or the power mode make VALORANT crash?",
+    "Yes. A CPU or GPU that overheats slows itself down or can shut the PC off, and a power mode of Best power efficiency on a plugged-in laptop can cause stutter that feels like a crash.",
+    "Watch temperatures with your PC maker's tool while you play, and clear dust from the vents of a laptop that sounds loud. Then open Settings, then System, then Power & battery, and set Power mode to Balanced or Best performance while plugged in. Remove any overclock while you test, because an unstable overclock causes crashes on its own. See the guide on the best power mode for gaming.",
+  ],
+];
+const faqLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: items.map(([, q, a, d]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: `${a} ${d}` } })),
+};
+---
+
+<Base title={g.title} description={g.description} jsonLd={[faqLd]} ogType="article">
+  <div class="wrap">
+    <article class="prose">
+      <h1>VALORANT blue screen or crash: what to check</h1>
+      <p class="lead"><strong>Short answer:</strong> read the stop code and the crash dump first, because they say which driver was running when Windows stopped. If the dump names <code>vgk.sys</code>, that is Riot Vanguard's driver, and Riot's guidance is a clean reinstall of Vanguard. Then rule out the Windows 11 requirements (TPM 2.0 and Secure Boot), a damaged graphics driver, heat and the power mode. Work through them in that order and change one thing at a time.</p>
+
+      {
+        items.map(([id, q, a, d]) => (
+          <section>
+            <h2 id={id}>{q}</h2>
+            <p>{a}</p>
+            <p><strong>What to do:</strong> {d}</p>
+          </section>
+        ))
+      }
+
+      <h2 id="order">In what order should I try these fixes?</h2>
+      <p>Start with the evidence, not a guess. First, record the stop code and which drivers the dumps name. Second, run the clean Vanguard reinstall if <code>vgk.sys</code> appears, then play and see if the crash repeats. Third, confirm TPM 2.0 and Secure Boot are on. Fourth, do a clean graphics driver install. Fifth, check temperatures and the power mode. If crashes continue and the dumps name different drivers each time, suspect memory, the drive or damaged Windows files, and see the <a href="/guides/sfc-vs-dism">SFC and DISM repair order</a>. A crash that also hits during other heavy apps is rarely a VALORANT problem at all. For stutter without crashes, read <a href="/guides/pc-lag-in-games">why your PC lags in games</a>, and to name the driver in a dump read <a href="/guides/blue-screen-which-driver">which driver caused my blue screen</a>.</p>
+
+      <h2 id="lagsmith">How Lagsmith helps</h2>
+      <p>Lagsmith was built from exactly this case, a ThinkPad that blue-screened while playing VALORANT, and you can read it on the <a href="/about">about page</a>. <strong>Crash Detective</strong> lists your crash dumps, and its Analyze dumps button (admin, through the normal UAC prompt) names the suspect driver for each one and shows how many dumps name <code>vgk.sys</code>. When Vanguard is named it gives advice only: the steps for a clean reinstall and links to Riot support and Windows Apps settings. <strong>Gaming Mode</strong> shows VALORANT readiness: whether Secure Boot is on, the TPM version, and the state of the Vanguard services (vgk and vgc). Lagsmith only reports these and never changes them.</p>
+      <p>Lagsmith never modifies Vanguard or the game. It never opens or changes game or anti-cheat processes, files or services, it installs no drivers, and it refuses every change while a game session is running. Read-only scans still work. It is not affiliated with Riot Games. See the <a href="/docs#crash-detective">documentation</a> and the <a href="/faq">FAQ</a> for the full anti-cheat policy, and decide for yourself. <a href="https://github.com/KamalSDhami/lagsmith/releases/latest" rel="noopener">Get Lagsmith</a> from GitHub Releases, free and open source.</p>
+
+      <GuideFoot current={g.slug} />
+    </article>
+  </div>
+</Base>
