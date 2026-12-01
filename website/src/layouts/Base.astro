@@ -19,7 +19,7 @@ interface Props {
 const { title, description, jsonLd = [], image = "/img/og.png", ogType = "website", noindex = false, noBreadcrumb = false } = Astro.props;
 const site = Astro.site!;
 const canonical = new URL(Astro.url.pathname.replace(/(\/index)?\.html$/, "").replace(/\/$/, "") || "/", site).href;
-const fullTitle = title === "Lagsmith" ? "Lagsmith: a cleaner, smoother Windows for gaming" : `${title} | Lagsmith`;
+const fullTitle = title === "Lagsmith" ? "Lagsmith: Free Windows PC Optimizer for Gaming Lag & Crashes" : `${title} | Lagsmith`;
 const ogImage = new URL(image, site).href;
 const REPO = "https://github.com/KamalSDhami/lagsmith";
 const AUTHOR = { "@type": "Person", name: "KamalSDhami", url: "https://github.com/KamalSDhami" };
