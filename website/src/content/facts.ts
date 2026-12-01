@@ -76,6 +76,38 @@ export const GUIDES = [
     summary:
       "Seven checkable causes of game stutter on Windows (Best power efficiency on AC, single-channel RAM on integrated graphics, low free RAM and paging, a nearly full system drive, Game Bar background recording, wrong GPU preference on dual-GPU laptops, display driver resets with event 4101), how to check each, and an honest note on RAM cleaners.",
   },
+  {
+    slug: "valorant-blue-screen",
+    title: "VALORANT blue screen or crash: what to check",
+    description:
+      "VALORANT blue screen or crash on Windows? Read the stop code, see when vgk.sys is named, reinstall Riot Vanguard, check TPM 2.0 and Secure Boot, update the GPU.",
+    summary:
+      "What to check when VALORANT crashes the PC or causes a blue screen: read the stop code and minidump, what it means when vgk.sys is named, Riot's advice to reinstall Riot Vanguard cleanly, the Windows 11 TPM 2.0 and Secure Boot requirements and how to check them with tpm.msc and msinfo32, a clean GPU driver update, heat and power mode.",
+  },
+  {
+    slug: "best-power-mode-for-gaming",
+    title: "Best power mode for gaming on Windows 11",
+    description:
+      "Best power mode for gaming on Windows 11: why Best power efficiency on AC causes stutter, plugged in vs battery, plus Game Mode and Game Bar recording.",
+    summary:
+      "Windows 11 has three power modes: Best power efficiency, Balanced and Best performance, set separately for plugged in and on battery. Explains why Best power efficiency on AC can cause stutter, what to pick on a laptop, and how Game Mode and Game Bar background recording fit in.",
+  },
+  {
+    slug: "single-channel-ram-gaming",
+    title: "Single-channel RAM for gaming: does it matter?",
+    description:
+      "Does single-channel RAM hurt gaming? Single vs dual channel, why it matters on integrated graphics, how to check in Task Manager and CPU-Z, and what to buy.",
+    summary:
+      "Single-channel versus dual-channel RAM: why one memory stick hurts most on laptops with integrated graphics, how to check it in Task Manager (Slots used) and CPU-Z (Channels #), what to buy for a matching second stick, and an honest note on gains.",
+  },
+  {
+    slug: "free-up-space-c-drive",
+    title: "How to free up space on your C: drive safely",
+    description:
+      "Free up space on the Windows C: drive safely: Storage Sense, Disk Cleanup system files, temp files, developer caches, moving WSL, and what never to delete.",
+    summary:
+      "Safe ways to free space on C: (Storage Sense, Disk Cleanup with Clean up system files, the temp folder, Windows Update cleanup, developer caches such as npm, pip, Cargo and Gradle, moving a WSL distribution with wsl --manage, large games), what not to delete (WinSxS, System32, the page file) and why a nearly full drive causes lag.",
+  },
 ] as const;
 
 export const ABOUT_SUMMARY =

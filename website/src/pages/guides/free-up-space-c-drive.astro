@@ -1,0 +1,90 @@
+---
+import Base from "../../layouts/Base.astro";
+import GuideFoot from "../../components/GuideFoot.astro";
+import "../../styles/content.css";
+import { GUIDES } from "../../content/facts";
+const g = GUIDES[6];
+// [id, question, answer (also in FAQPage JSON-LD), how to do it (also in JSON-LD)]
+const items: [string, string, string, string][] = [
+  [
+    "storage-sense",
+    "How do I free up space with Storage Sense?",
+    "Storage Sense is the built-in Windows cleaner. It removes temporary files and can empty the Recycle Bin on a schedule, and it is the safest first step.",
+    "Open Settings, then System, then Storage. Turn on Storage Sense, open its settings and choose Run Storage Sense now. Under Temporary files you can also see how much space each category uses and tick the ones to remove. Read each label before you remove it, for example Downloads is your own files and should stay unticked unless you are sure.",
+  ],
+  [
+    "disk-cleanup",
+    "What does Disk Cleanup with Clean up system files remove?",
+    "Disk Cleanup is the older tool. After you choose Clean up system files, it can remove Windows Update cleanup files, which are old copies kept after updates, plus other system caches. This can free several gigabytes on a PC that has had many updates.",
+    "Press Win + R, type cleanmgr and press Enter, choose drive C:, then choose Clean up system files, and tick Windows Update Cleanup and any other category you understand. Note that after you clean updates, you may no longer be able to uninstall the latest update, so wait a few days after a big update if you are unsure it works.",
+  ],
+  [
+    "temp-folder",
+    "Is it safe to delete the temp folder?",
+    "Mostly yes. The temp folder holds files that programs created while they ran, and most are not needed once the program closes. Files that are in use cannot be deleted and Windows will skip them.",
+    "Close your apps, press Win + R, type %temp% and press Enter, then select everything and delete. When Windows says a file is in use, choose Skip. Do not delete the folder itself, and do not do this in the middle of an install or update.",
+  ],
+  [
+    "dev-caches",
+    "Can I clear developer caches such as npm, pip, Cargo and Gradle?",
+    "Yes. Package managers keep download caches that can grow to many gigabytes, and they download again when needed, so clearing them is safe. The next build or install is slower while the cache fills again.",
+    "Use each tool's own command where one exists: npm cache clean --force clears the npm cache, and pip cache purge clears pip's. Cargo keeps downloads in .cargo\\registry in your user folder and Gradle keeps them in .gradle\\caches. Close builds first. Avoid deleting project folders or anything you are not sure about.",
+  ],
+  [
+    "wsl",
+    "How do I move a WSL distribution off the C: drive?",
+    "A WSL distribution stores its files in a virtual disk on C: by default, and that disk can reach many gigabytes. On WSL 2.3 and later, one command moves it to another drive.",
+    "Run wsl --version to check the version, then wsl --shutdown to stop everything, then wsl --manage <distro> --move <path>, where <distro> is the name from wsl -l -v and <path> is a folder on another drive with enough free space. Back up anything important first. If the command is not recognised, update WSL.",
+  ],
+  [
+    "games",
+    "Should I uninstall or move large games?",
+    "Games are often the largest items on C:. Uninstall games you no longer play, or move them to another drive, through the game launcher.",
+    "Use the launcher's own uninstall or move option, for example Steam's Move install folder in a game's properties, so the launcher keeps track of the files. Do not move or delete game folders by hand, and leave anti-cheat folders alone.",
+  ],
+  [
+    "never-delete",
+    "What should I never delete to free space?",
+    "Never delete the WinSxS folder by hand, anything inside System32, or the page file (pagefile.sys). These are core Windows files. Removing them can break updates or stop Windows from starting.",
+    "WinSxS looks huge but many of its files are hard links shared with other folders, so Explorer overstates its size. Let the tools above (Windows Update Cleanup, or DISM /StartComponentCleanup) manage it. The page file belongs to Windows, which grows and shrinks it as needed. If you want to reduce it, change it only through the Windows settings, never by deleting the file.",
+  ],
+  [
+    "why-lag",
+    "Why does a nearly full C: drive cause lag?",
+    "Windows keeps its page file, updates and temporary files on C:, and a nearly full drive leaves them little room to grow. Writes slow down, updates fail and games that load data from the drive can stutter.",
+    "A common rule of thumb is to keep 10 to 15 percent of the drive free. Open File Explorer, then This PC, and check the free space on C:. Use Settings, then System, then Storage to see which categories take the most space.",
+  ],
+];
+const faqLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: items.map(([, q, a, d]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: `${a} ${d}` } })),
+};
+---
+
+<Base title={g.title} description={g.description} jsonLd={[faqLd]} ogType="article">
+  <div class="wrap">
+    <article class="prose">
+      <h1>How to free up space on your C: drive safely</h1>
+      <p class="lead"><strong>Short answer:</strong> start with Storage Sense in Settings, then run Disk Cleanup and choose Clean up system files, clear the temp folder and developer caches, and move or uninstall large games and WSL disks. Never delete WinSxS, System32 or the page file by hand. These steps remove only things Windows or your apps can rebuild. Keeping about 10 to 15 percent of C: free helps avoid lag.</p>
+
+      {
+        items.map(([id, q, a, d]) => (
+          <section>
+            <h2 id={id}>{q}</h2>
+            <p>{a}</p>
+            <p>{d}</p>
+          </section>
+        ))
+      }
+
+      <h2 id="where-is-it">How do I find what is using the space?</h2>
+      <p>Look at the categories before you delete anything. Settings, then System, then Storage lists apps, temporary files and other groups by size, and File Explorer shows free space under This PC. The biggest items are usually installed programs and games, WSL disks, app data and your own files. Decide per item, and keep anything you cannot name. If the drive also lags in games, see <a href="/guides/pc-lag-in-games">why your PC lags in games</a> and the <a href="/guides/best-power-mode-for-gaming">power mode guide</a>. For memory-related slowness, read about <a href="/guides/single-channel-ram-gaming">single-channel RAM</a>. If Windows itself misbehaves after cleanup, see <a href="/guides/sfc-vs-dism">SFC vs DISM</a>.</p>
+
+      <h2 id="lagsmith">How Lagsmith helps</h2>
+      <p>The <strong>Storage Cleaner</strong> screen shows a drive bar for C: and lists safe caches with their size, path and group: developer caches such as npm, pip and Cargo, Windows Update downloads and the temp folder. You tick what to clean and see a review step first. It never selects your own files and never lists browser data or game files. A <strong>What fills C:</strong> breakdown shows programs, WSL disks, app data and user folders, each with its largest item. It can also move a WSL distribution to another drive after checking free space, the drive and the WSL version, and the move can be undone from History, which moves it back. Deleted cache files are not restored, but the apps that own them rebuild their caches. Lagsmith refuses changes while a game is running. See the <a href="/docs#storage">documentation</a> and the <a href="/faq">FAQ</a>, or <a href="https://github.com/KamalSDhami/lagsmith/releases/latest" rel="noopener">get Lagsmith</a> from GitHub Releases.</p>
+
+      <GuideFoot current={g.slug} />
+    </article>
+  </div>
+</Base>

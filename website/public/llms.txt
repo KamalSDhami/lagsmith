@@ -12,6 +12,10 @@ Version 1.0.0, released 29 November 2026. Installer Lagsmith_1.0.0_x64-setup.exe
 - [Which driver caused my blue screen?](https://lagsmith.kamaldhami.in/guides/blue-screen-which-driver): Event Viewer BugCheck 1001, C:\Windows\Minidump, WinDbg !analyze -v, stop codes 0xCE and 0x50, vgk.sys
 - [SFC vs DISM](https://lagsmith.kamaldhami.in/guides/sfc-vs-dism): what each repairs, run DISM first then SFC, run times, CBS.log, restore points
 - [Why your PC lags in games](https://lagsmith.kamaldhami.in/guides/pc-lag-in-games): seven checkable causes of stutter and why RAM cleaners rarely help
+- [VALORANT blue screen or crash](https://lagsmith.kamaldhami.in/guides/valorant-blue-screen): stop codes, when vgk.sys is named, clean Riot Vanguard reinstall, TPM 2.0 and Secure Boot checks, GPU driver, heat
+- [Best power mode for gaming on Windows 11](https://lagsmith.kamaldhami.in/guides/best-power-mode-for-gaming): Best power efficiency vs Balanced vs Best performance, plugged in vs battery, Game Mode, Game Bar recording
+- [Single-channel RAM for gaming](https://lagsmith.kamaldhami.in/guides/single-channel-ram-gaming): single vs dual channel, checking in Task Manager and CPU-Z, what to buy
+- [How to free up space on your C: drive safely](https://lagsmith.kamaldhami.in/guides/free-up-space-c-drive): Storage Sense, Disk Cleanup, developer caches, moving a WSL distro, what not to delete
 
 ## About
 - [Why Lagsmith exists](https://lagsmith.kamaldhami.in/about): the 25 November 2026 ThinkPad blue-screen case study, who built it, and its principles

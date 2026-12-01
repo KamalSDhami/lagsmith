@@ -1,0 +1,81 @@
+---
+import Base from "../../layouts/Base.astro";
+import GuideFoot from "../../components/GuideFoot.astro";
+import "../../styles/content.css";
+import { GUIDES } from "../../content/facts";
+const g = GUIDES[4];
+// [id, question, answer (also in FAQPage JSON-LD), how to check (also in JSON-LD)]
+const items: [string, string, string, string][] = [
+  [
+    "which-mode",
+    "Which power mode is best for gaming on Windows 11?",
+    "Balanced or Best performance. Windows 11 offers three power modes: Best power efficiency, Balanced and Best performance. For gaming while plugged in, choose Best performance if you want the highest limits, or Balanced if the PC gets too hot or loud. Avoid Best power efficiency for games.",
+    "Open Settings, then System, then Power & battery, and find Power mode. Pick the mode from the list. Balanced is the safe default, and Best performance lets Windows favor speed over energy use. The change applies at once and you can switch back at any time.",
+  ],
+  [
+    "plugged-in",
+    "Is the power mode different when plugged in and on battery?",
+    "It can be. On many Windows 11 PCs you can set one power mode for when the PC is plugged in and another for when it runs on battery. Each setting applies only in its own state, so a good battery setting does not help a game you play on the charger.",
+    "In Settings, then System, then Power & battery, open Power mode and look for separate choices for Plugged in and On battery. If you see only one, your PC or Windows build offers a single mode. A desktop PC has no battery, so only the plugged-in choice matters.",
+  ],
+  [
+    "efficiency-stutter",
+    "Why does Best power efficiency cause stutter on AC power?",
+    "Best power efficiency lowers CPU and GPU limits to save energy. If it is the mode set for plugged in, a laptop on its charger still runs with those lower limits. A game that needs short bursts of speed then runs slower than it could, which shows up as stutter and low frame rates.",
+    "If a game stutters on a laptop that is on its charger, check the plugged-in mode first. It is one of the quickest checks and takes seconds. The guide on why your PC lags in games lists six more causes to check if this is not it.",
+  ],
+  [
+    "laptops",
+    "What should I choose on a laptop?",
+    "Use Best performance or Balanced while plugged in, and a lighter mode on battery. A faster mode on battery drains it quicker and heats the laptop, so most laptops play best on their charger. Some laptop makers also add their own performance profile in a control app, and that profile can add to the Windows setting.",
+    "Plug in the charger before a long gaming session and set the plugged-in mode. If you want to game on battery, accept a shorter battery life and lower frame rates. If your laptop maker's app has a performance profile, check it as well, because two settings that disagree can give confusing results. Keep the vents clear, because heat can reduce speed even in the best mode.",
+  ],
+  [
+    "game-mode",
+    "Should I turn Game Mode on?",
+    "Game Mode can stay on. It is a Windows setting that helps the system favor the game you are playing, for example by limiting some background activity. It does not replace a good power mode, and its effect varies by game and PC.",
+    "Open Settings, then Gaming, then Game Mode, and check that it is On. If a game misbehaves, switch it off to test, then switch it back on. Do not expect a large change from Game Mode alone.",
+  ],
+  [
+    "game-bar",
+    "Does Xbox Game Bar recording hurt performance?",
+    "It can. If background recording is on, Windows keeps encoding video while you play, which uses CPU, GPU and disk time that the game could use. Game Mode is a separate setting and can stay on.",
+    "Open Settings, then Gaming, then Captures, and turn off Record what happened if you do not need clips. On older Windows 10 builds, the option is in the Game Bar settings under Captures, called Record in the background while I am playing a game.",
+  ],
+];
+const faqLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: items.map(([, q, a, d]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: `${a} ${d}` } })),
+};
+---
+
+<Base title={g.title} description={g.description} jsonLd={[faqLd]} ogType="article">
+  <div class="wrap">
+    <article class="prose">
+      <h1>Best power mode for gaming on Windows 11</h1>
+      <p class="lead"><strong>Short answer:</strong> for gaming on Windows 11, use Balanced or Best performance while plugged in, and avoid Best power efficiency. Best power efficiency lowers CPU and GPU limits to save energy, and on a laptop that is on its charger it is a common cause of stutter. The setting is in Settings, then System, then Power &amp; battery, then Power mode. It takes seconds to check, and it adds no frames your hardware cannot produce.</p>
+
+      {
+        items.map(([id, q, a, d]) => (
+          <section>
+            <h2 id={id}>{q}</h2>
+            <p>{a}</p>
+            <p><strong>How to check:</strong> {d}</p>
+          </section>
+        ))
+      }
+
+      <h2 id="windows-10">What about Windows 10?</h2>
+      <p>On Windows 10 the same idea is the battery slider, which sets a balance between battery life and performance. The labels differ from Windows 11, so look for the slider position that favors performance while you are plugged in. Game Mode and the Game Bar capture settings exist on both versions, under Settings, then Gaming.</p>
+
+      <h2 id="not-a-booster">Will a power mode raise my FPS?</h2>
+      <p>Only if the wrong mode was holding the PC back. Fixing a limiting setting restores the speed your hardware already has. It does not overclock anything and it cannot beat the limits of the CPU, GPU or memory. If lag continues after you fix the power mode, move on to the other causes, such as <a href="/guides/single-channel-ram-gaming">single-channel RAM</a> or a <a href="/guides/free-up-space-c-drive">nearly full C: drive</a>. If the PC crashes instead of stuttering, read the <a href="/guides/valorant-blue-screen">VALORANT blue screen guide</a>.</p>
+
+      <h2 id="lagsmith">How Lagsmith helps</h2>
+      <p>The <strong>Gaming Mode</strong> screen shows the current state of Game Mode, Game Bar recording and the power mode, and it warns when Best power efficiency is set while the PC is plugged in. It also lists a per-app GPU preference for dual-GPU laptops, where you can add a game by its exe path. You can also save game profiles: name a game, pick a preset (Off, Balanced or Competitive, where Competitive turns Game Mode on, Game Bar recording off and sets Best performance), and switch between them from the Dashboard. These are the same settings the Windows Settings app changes, so you see them in one place, and every change goes through a review step that shows the exact change first. Every change is logged in History, and setting changes can be undone. Lagsmith refuses all changes while a game is running and never touches game or anti-cheat files. It makes no FPS promises. Read the <a href="/docs#gaming">documentation</a> and the <a href="/faq">FAQ</a>, or <a href="https://github.com/KamalSDhami/lagsmith/releases/latest" rel="noopener">get Lagsmith</a> from GitHub Releases.</p>
+
+      <GuideFoot current={g.slug} />
+    </article>
+  </div>
+</Base>

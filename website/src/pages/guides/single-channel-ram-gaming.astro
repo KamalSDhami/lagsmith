@@ -1,0 +1,72 @@
+---
+import Base from "../../layouts/Base.astro";
+import GuideFoot from "../../components/GuideFoot.astro";
+import "../../styles/content.css";
+import { GUIDES } from "../../content/facts";
+const g = GUIDES[5];
+// [id, question, answer (also in FAQPage JSON-LD), how to check or act (also in JSON-LD)]
+const items: [string, string, string, string][] = [
+  [
+    "what-is-it",
+    "What is the difference between single-channel and dual-channel RAM?",
+    "Single channel means the memory controller talks to one memory stick, or one set of memory chips, over one path. Dual channel uses two matched sticks over two paths at once, which gives roughly double the memory bandwidth. Capacity stays the same per stick, but the speed at which data moves to and from the CPU and integrated GPU is higher.",
+    "The difference is bandwidth, not size. Two 4 GB sticks in dual channel give 8 GB with about twice the bandwidth of a single 8 GB stick, if the speeds match.",
+  ],
+  [
+    "integrated-graphics",
+    "Why does single-channel RAM matter most with integrated graphics?",
+    "Integrated graphics have no memory of their own and use system RAM as video memory. A single stick leaves the GPU with about half the bandwidth it could have, so it waits for data more often, and games stutter or run at lower frame rates.",
+    "On a PC with a dedicated graphics card, the card has its own fast video memory, so the effect of single channel is usually smaller. It can still show in CPU-heavy games. If you play on integrated graphics, such as on a thin laptop, a second matching stick is among the most useful upgrades you can make.",
+  ],
+  [
+    "how-to-check",
+    "How do I check if my RAM runs in single or dual channel?",
+    "Two checks agree on the answer. Task Manager shows how many memory slots hold a stick, and the free tool CPU-Z shows the channel mode the memory controller is using.",
+    "Open Task Manager, go to Performance, then Memory, and read Slots used. A result of 1 of 2 means one stick in a two-slot laptop, so single channel. A result of 2 of 2 usually means dual channel. For a direct answer, install CPU-Z, open the Memory tab and read Channel #. It says Single or Dual. Task Manager also shows the speed in MHz and the form factor.",
+  ],
+  [
+    "what-to-buy",
+    "What should I buy to get dual channel?",
+    "Buy a stick that matches the one you have: the same type (DDR4 or DDR5), the same form factor (laptop sticks are the smaller SO-DIMM), the same capacity and the same speed. Matching sticks give the best chance of a clean dual-channel setup.",
+    "Read the type and speed in Task Manager under Memory, and the part number on the existing stick or in CPU-Z's SPD tab. Check your laptop maker's page for the model's maximum memory and slot layout before buying. Some laptops have memory soldered to the board, with no free slot, and some have part soldered and one slot free. A shop that lists your exact model can confirm compatibility.",
+  ],
+  [
+    "gains",
+    "How much will dual channel help?",
+    "It depends on the game and the PC. The gain is largest on integrated graphics, where the GPU uses system RAM, and it can be small or none on a PC with a dedicated card. It does not raise the ceiling of a slow CPU or GPU.",
+    "Do not expect a fixed number of extra frames, because it varies. Smoother frame times and fewer drops in busy scenes are the typical improvement. If your PC also has little free RAM and the page file is busy, extra capacity helps too. Closing background apps costs nothing and is worth trying first.",
+  ],
+];
+const faqLd = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: items.map(([, q, a, d]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: `${a} ${d}` } })),
+};
+---
+
+<Base title={g.title} description={g.description} jsonLd={[faqLd]} ogType="article">
+  <div class="wrap">
+    <article class="prose">
+      <h1>Single-channel RAM for gaming: does it matter?</h1>
+      <p class="lead"><strong>Short answer:</strong> yes, mostly on laptops and PCs with integrated graphics. Integrated graphics use system RAM as video memory, and one memory stick gives roughly half the bandwidth of two matched sticks in dual channel, so the GPU waits more and games stutter. On a PC with a dedicated graphics card the effect is usually smaller. You can check your setup in a minute with Task Manager or CPU-Z, and the fix is a matching second stick if your laptop has a free slot.</p>
+
+      {
+        items.map(([id, q, a, d]) => (
+          <section>
+            <h2 id={id}>{q}</h2>
+            <p>{a}</p>
+            <p>{d}</p>
+          </section>
+        ))
+      }
+
+      <h2 id="before-upgrade">What should I do before buying RAM?</h2>
+      <p>Rule out cheaper causes first. Check the <a href="/guides/best-power-mode-for-gaming">power mode</a>, background recording and free disk space, because they cost nothing. See <a href="/guides/pc-lag-in-games">why your PC lags in games</a> for the full list, including how low free memory leads to paging. A nearly full system drive also hurts, so read how to <a href="/guides/free-up-space-c-drive">free up space on C:</a>. If you see crashes after an upgrade, a stick that does not match or sits badly in its slot is a possible cause, so reseat it and check the dump with the <a href="/guides/blue-screen-which-driver">blue screen driver guide</a>.</p>
+
+      <h2 id="lagsmith">How Lagsmith helps</h2>
+      <p>The <strong>Hardware</strong> screen shows your RAM as sticks, slots and channel mode, with the capacity and speed Windows reports. On a PC with one stick in a two-slot laptop it says single channel and gives an upgrade tip: add a matching stick for dual channel. It reads only. Lagsmith does not buy, install or configure memory, and it does not claim a number of extra frames. The <strong>Memory</strong> screen shows what uses RAM, with a manual clean and an optional auto-clean that pauses during games. Lagsmith never touches game or anti-cheat files, and it refuses changes while a game is running. See the <a href="/docs#hardware">documentation</a> and the <a href="/faq">FAQ</a>, or <a href="https://github.com/KamalSDhami/lagsmith/releases/latest" rel="noopener">get Lagsmith</a> from GitHub Releases.</p>
+
+      <GuideFoot current={g.slug} />
+    </article>
+  </div>
+</Base>
