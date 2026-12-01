@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="https://github.com/KamalSDhami/lagsmith/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/KamalSDhami/lagsmith/actions/workflows/ci.yml/badge.svg"></a>
-  <img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-f5a847">
+  <img alt="GPL-3.0 licence" src="https://img.shields.io/badge/licence-GPL--3.0-f5a847">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0b0c0e">
   <img alt="Built with Tauri" src="https://img.shields.io/badge/built%20with-Tauri%202-0b0c0e">
   <img alt="Rust" src="https://img.shields.io/badge/Rust-backend-0b0c0e">
@@ -103,7 +103,7 @@ Lagsmith grew out of a real fix on a ThinkPad T480 that was crashing during Valo
 
 ## License
 
-[MIT](LICENSE). Third-party components are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Copyright (C) 2026 Kamal Singh Dhami. Lagsmith is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It is distributed WITHOUT ANY WARRANTY. Versions up to and including 1.1.0 were released under the MIT License. Third-party components keep their own licences, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 Lagsmith is an independent project, not affiliated with Microsoft, Riot Games or any game or anti-cheat vendor. Windows is a trademark of Microsoft Corporation.
 

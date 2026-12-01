@@ -10,7 +10,7 @@ export const GET: APIRoute = () => {
     "## Product",
     `- Name: Lagsmith, version ${VERSION}, released 29 November 2026.`,
     "- Platform: Windows 10 and Windows 11, 64-bit (x64). Built with Tauri 2 (Rust backend, React interface).",
-    `- Price and licence: free, MIT licence. Installer ${INSTALLER.name} (${INSTALLER.size}) on GitHub Releases: ${REPO}/releases`,
+    `- Price and licence: free, GNU GPL v3.0 or later. Installer ${INSTALLER.name} (${INSTALLER.size}) on GitHub Releases: ${REPO}/releases`,
     `- Author: KamalSDhami (https://github.com/KamalSDhami). Source: ${REPO}`,
     "- Not affiliated with Microsoft, Riot Games or any game or anti-cheat vendor.",
     "- Not a PC booster: no fake health scores, no registry optimizers, no promised FPS. It removes causes of lag and shows the evidence for each finding.",

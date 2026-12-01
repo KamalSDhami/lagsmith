@@ -4,6 +4,9 @@ All notable changes are listed here. Format based on Keep a Changelog.
 
 ## Unreleased
 
+### Changed
+- Licence changed from MIT to GNU GPL v3.0 or later. Releases up to and including 1.1.0 remain available under MIT.
+
 ## 1.1.0 (29 November 2026)
 
 ### Added
