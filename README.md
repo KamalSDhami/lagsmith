@@ -107,4 +107,4 @@ Copyright (C) 2026 Kamal Singh Dhami. Lagsmith is free software: you can redistr
 
 Lagsmith is an independent project, not affiliated with Microsoft, Riot Games or any game or anti-cheat vendor. Windows is a trademark of Microsoft Corporation.
 
-Website: [lagsmith.kamaldhami.in](https://lagsmith.kamaldhami.in). Built by [Kamal Dhami](https://kamaldhami.in/).
+Website: [lagsmith.kamaldhami.in](https://lagsmith.kamaldhami.in). Built by [Kamal Dhami](https://kamaldhami.in/). Also by Kamal: [Prepology](https://prepology.kamaldhami.in/), adaptive exam prep for NEET, JEE, GATE, CUET and SSC.
