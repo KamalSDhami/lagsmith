@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { ArrowUndoRegular, CheckmarkCircleRegular, DismissCircleRegular, ShieldErrorRegular, SubtractCircleRegular } from "@fluentui/react-icons";
-import type { ChangeRequest, ChangeSet } from "../types";
-import { act, errorMessage } from "../lib/api";
+import type { ApplyProgress, ChangeRequest, ChangeSet } from "../types";
+import { act, applyChanges, errorMessage } from "../lib/api";
 import { useSys } from "../lib/useSystemData";
 import { formatGB } from "../lib/format";
 import { Dialog } from "./ui/dialog";
 import { Button } from "./ui/button";
+import { Progress } from "./ui/progress";
 
 export interface ReviewItem {
   label: string;
@@ -23,7 +24,7 @@ export interface ReviewRequest {
 
 type Phase =
   | { kind: "review" }
-  | { kind: "working"; what: "apply" | "undo" }
+  | { kind: "working"; what: "apply" | "undo"; progress?: ApplyProgress }
   | { kind: "result"; set: ChangeSet }
   | { kind: "error"; message: string; undo: boolean };
 
@@ -124,7 +125,7 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
     if (!req) return;
     setPhase({ kind: "working", what: "apply" });
     try {
-      const set = await act("apply_changes", { title: req.title, changes: req.changes });
+      const set = await applyChanges(req.title, req.changes, (progress) => setPhase({ kind: "working", what: "apply", progress }));
       setPhase({ kind: "result", set });
       if (movesWsl(set)) void load("get_disk_usage"); // the slow folder walk only when a disk actually moved
     } catch (e) {
@@ -144,6 +145,13 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
     } finally {
       refresh();
     }
+  };
+
+  /** 0..1. By bytes when the review knows sizes (cache cleans), else by step. Held under 100% until the result arrives. */
+  const fraction = (p: ApplyProgress | undefined) => {
+    if (!p) return 0;
+    const done = bytes > 0 ? p.bytes / bytes : (p.step - 1) / Math.max(1, p.steps);
+    return Math.min(0.99, Math.max(0, done));
   };
 
   const count = req?.groups.reduce((n, g) => n + g.items.length, 0) ?? 0;
@@ -227,10 +235,27 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
                   <Button onClick={apply}>Apply changes</Button>
                 </>
               )}
-              {phase.kind === "working" && (
+              {phase.kind === "working" && phase.what === "undo" && (
                 <span className="text-body text-muted" role="status">
-                  {phase.what === "apply" ? "Applying…" : "Undoing…"}
+                  Undoing…
                 </span>
+              )}
+              {phase.kind === "working" && phase.what === "apply" && (
+                <div className="w-full space-y-1.5" data-testid="apply-progress">
+                  <div className="flex items-baseline gap-3 text-body">
+                    <span className="min-w-0 flex-1 truncate" role="status">
+                      {phase.progress?.label ?? "Starting…"}
+                      {phase.progress && phase.progress.steps > 1 && (
+                        <span className="text-muted">
+                          {" "}
+                          · step {phase.progress.step} of {phase.progress.steps}
+                        </span>
+                      )}
+                    </span>
+                    <span className="tnum shrink-0 text-muted">{Math.round(fraction(phase.progress) * 100)}%</span>
+                  </div>
+                  <Progress value={fraction(phase.progress)} label={`${req.title} progress`} />
+                </div>
               )}
               {phase.kind === "result" && (
                 <>

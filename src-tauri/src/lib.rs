@@ -55,8 +55,13 @@ async fn get_gpu_preferences() -> Result<Vec<GpuAppPreference>, String> { blocki
 #[tauri::command]
 async fn get_history() -> Result<Vec<ChangeSet>, String> { blocking(actions::get_history).await }
 #[tauri::command]
-async fn apply_changes(title: String, changes: Vec<ChangeRequest>) -> Result<ChangeSet, String> {
-    tauri::async_runtime::spawn_blocking(move || actions::apply_changes(title, changes)).await.map_err(|e| e.to_string())?
+async fn apply_changes(
+    title: String,
+    changes: Vec<ChangeRequest>,
+    on_progress: tauri::ipc::Channel<model::ApplyProgress>,
+) -> Result<ChangeSet, String> {
+    tauri::async_runtime::spawn_blocking(move || actions::apply_changes(title, changes, &|p| { let _ = on_progress.send(p); }))
+        .await.map_err(|e| e.to_string())?
 }
 #[tauri::command]
 async fn run_admin_task(task: String, on_event: tauri::ipc::Channel<model::AdminEvent>) -> Result<model::AdminResult, String> {
@@ -118,6 +123,8 @@ pub fn run() {
     // The cookie is never released; the process exiting ends it.
     let _mta = unsafe { windows::Win32::System::Com::CoIncrementMTAUsage() };
     tauri::Builder::default()
+        // First, so a second copy exits before it builds a window or a tray icon of its own.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| tray::show(app)))
         .invoke_handler(tauri::generate_handler![
             get_hardware, get_storage, get_caches, get_stability, get_startup,
             get_memory, get_security, check_driver_updates,

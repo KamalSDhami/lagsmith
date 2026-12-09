@@ -216,6 +216,15 @@ export type ActionCommands = {
   undo_change: { args: { id: string }; result: ChangeSet };
 };
 
+/** apply_changes progress: one event per step, and every 200 ms while a cache clean walks its files. */
+export interface ApplyProgress {
+  label: string;
+  step: number;
+  steps: number;
+  /** Running total of file bytes gone through by cache cleans, freed or kept. */
+  bytes: number;
+}
+
 // Phase 3: elevated admin tasks (run_admin_task). Progress streams via Channel<AdminEvent>.
 export type AdminTask = "analyze-dumps" | "sfc" | "dism-restorehealth" | "restore-point" | "purge-standby";
 

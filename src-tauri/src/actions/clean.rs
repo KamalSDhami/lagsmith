@@ -48,8 +48,9 @@ impl Drop for Handle {
     }
 }
 
-pub(crate) fn clean(root: &Path, opts: &Options) -> Result<Stats, String> {
-    let dir = open(root, false).map_err(|e| format!("Couldn't open {}: {e}", root.display()))?;
+/// `on_file` gets the size of every file gone through (deleted or kept), for progress.
+pub(crate) fn clean(root: &Path, opts: &Options, on_file: &mut dyn FnMut(u64)) -> Result<Stats, String> {
+    let dir = open(root, true).map_err(|e| format!("Couldn't open {}: {e}", root.display()))?;
     let tag = info::<FILE_ATTRIBUTE_TAG_INFO>(&dir, FileAttributeTagInfo).ok_or("Couldn't read the folder's attributes")?;
     if tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
         return Err(format!("{} is a link to somewhere else, so it was left alone", root.display()));
@@ -60,11 +61,11 @@ pub(crate) fn clean(root: &Path, opts: &Options) -> Result<Stats, String> {
     let now = unsafe { GetSystemTimeAsFileTime() };
     let now = ((now.dwHighDateTime as i64) << 32) | now.dwLowDateTime as i64;
     let mut stats = Stats::default();
-    walk(&dir, root, opts, now, &mut stats);
+    walk(&dir, root, opts, now, &mut stats, on_file);
     Ok(stats)
 }
 
-fn walk(dir: &Handle, path: &Path, opts: &Options, now: i64, stats: &mut Stats) {
+fn walk(dir: &Handle, path: &Path, opts: &Options, now: i64, stats: &mut Stats, on_file: &mut dyn FnMut(u64)) {
     for (name, listed_as_dir) in list(dir) {
         let lower = name.to_lowercase();
         if opts.skip_names.iter().any(|s| lower.contains(s)) {
@@ -72,9 +73,7 @@ fn walk(dir: &Handle, path: &Path, opts: &Options, now: i64, stats: &mut Stats) 
             continue;
         }
         let child_path = path.join(&name);
-        // Folders are pinned (no share-delete) while we're inside them; files allow it so
-        // deleting them doesn't conflict with other readers.
-        let Ok(child) = open(&child_path, !listed_as_dir) else {
+        let Ok(child) = open(&child_path, listed_as_dir) else {
             stats.in_use += 1;
             continue;
         };
@@ -98,7 +97,7 @@ fn walk(dir: &Handle, path: &Path, opts: &Options, now: i64, stats: &mut Stats) 
                 stats.kept += 1; // changed type since it was listed; leave it
                 continue;
             }
-            walk(&child, &child_path, opts, now, stats);
+            walk(&child, &child_path, opts, now, stats, on_file);
             // Succeeds only if it's now empty.
             if delete(&child) { stats.deleted += 1 } else { stats.kept += 1 }
         } else {
@@ -106,6 +105,7 @@ fn walk(dir: &Handle, path: &Path, opts: &Options, now: i64, stats: &mut Stats) 
                 stats.in_use += 1;
                 continue;
             };
+            on_file(std_info.EndOfFile.max(0) as u64);
             if opts.skip_hard_links && std_info.NumberOfLinks > 1 {
                 stats.kept += 1;
                 continue;
@@ -120,10 +120,13 @@ fn walk(dir: &Handle, path: &Path, opts: &Options, now: i64, stats: &mut Stats) 
     }
 }
 
-fn open(path: &Path, share_delete: bool) -> windows::core::Result<Handle> {
+/// Folders are pinned (no share-delete) while we're inside them and opened to list. Files allow share-delete
+/// and get no data access: FILE_LIST_DIRECTORY is FILE_READ_DATA on a file, which made Defender scan every
+/// file before it could go (seconds each for big .js and .node files, so a clean looked stuck).
+fn open(path: &Path, dir: bool) -> windows::core::Result<Handle> {
     let w = wide(&path.to_string_lossy());
-    let share: FILE_SHARE_MODE = if share_delete { FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE } else { FILE_SHARE_READ | FILE_SHARE_WRITE };
-    let access = (FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES | DELETE | SYNCHRONIZE).0;
+    let share: FILE_SHARE_MODE = if dir { FILE_SHARE_READ | FILE_SHARE_WRITE } else { FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE };
+    let access = if dir { FILE_LIST_DIRECTORY | FILE_READ_ATTRIBUTES | DELETE | SYNCHRONIZE } else { FILE_READ_ATTRIBUTES | DELETE | SYNCHRONIZE }.0;
     let h = unsafe {
         CreateFileW(PCWSTR(w.as_ptr()), access, share, None, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, None)
     }?;
@@ -250,8 +253,10 @@ mod tests {
         assert!(is_reparse(&root.join("link")), "the test junction must really be a reparse point");
         assert!(root.join(r"link\precious.txt").exists(), "junction must resolve before cleaning");
 
-        let stats = clean(&root, &NONE).expect("clean");
+        let mut seen = 0;
+        let stats = clean(&root, &NONE, &mut |n| seen += n).expect("clean");
 
+        assert_eq!(seen, stats.freed_bytes, "progress must see every file it frees");
         assert!(keep.join("precious.txt").exists(), "file behind the junction must survive");
         assert!(root.is_dir(), "root must survive");
         assert_eq!(fs::read_dir(&root).expect("read root").count(), 0, "root must be empty");
@@ -268,7 +273,7 @@ mod tests {
         let root = t.0.join("cache");
         junction(&root, &target);
         assert!(is_reparse(&root));
-        assert!(clean(&root, &NONE).is_err());
+        assert!(clean(&root, &NONE, &mut |_| {}).is_err());
         assert!(target.join("x.txt").exists());
     }
 
@@ -299,7 +304,7 @@ mod tests {
         let _hold = fs::File::options().read(true).share_mode(FILE_SHARE_READ.0).open(&locked).expect("lock");
 
         let opts = Options { min_age: Some(DAY), skip_names: &["claude", "lagsmith"], skip_hard_links: false };
-        let stats = clean(&root, &opts).expect("clean");
+        let stats = clean(&root, &opts, &mut |_| {}).expect("clean");
 
         assert!(!old.exists(), "old file is deleted");
         assert!(modified_recently.exists(), "recent file is kept");
@@ -316,8 +321,9 @@ mod tests {
         fs::write(t.0.join("original.bin"), b"shared").expect("write");
         fs::hard_link(t.0.join("original.bin"), root.join("linked.bin")).expect("hard link");
         let opts = Options { min_age: None, skip_names: &[], skip_hard_links: true };
-        let stats = clean(&root, &opts).expect("clean");
+        let stats = clean(&root, &opts, &mut |_| {}).expect("clean");
         assert!(root.join("linked.bin").exists());
         assert_eq!(stats.freed_bytes, 0);
     }
 }
+

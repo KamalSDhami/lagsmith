@@ -1,5 +1,5 @@
 import { Channel, invoke } from "@tauri-apps/api/core";
-import type { ActionCommands, AdminEvent, AdminResult, AdminTask, Commands, ExtraCommands } from "../types";
+import type { ActionCommands, AdminEvent, AdminResult, AdminTask, ApplyProgress, ChangeRequest, ChangeSet, Commands, ExtraCommands } from "../types";
 
 type Reads = Commands & ExtraCommands;
 
@@ -25,6 +25,20 @@ export async function act<K extends keyof ActionCommands>(
   if (import.meta.env.DEV) {
     const { mockAct } = await import("./mock");
     return mockAct(cmd, args);
+  }
+  throw new Error("Not running inside the app.");
+}
+
+/** apply_changes with live progress streamed over a Tauri Channel. */
+export async function applyChanges(title: string, changes: ChangeRequest[], onProgress: (p: ApplyProgress) => void): Promise<ChangeSet> {
+  if (inTauri) {
+    const channel = new Channel<ApplyProgress>();
+    channel.onmessage = onProgress;
+    return invoke<ChangeSet>("apply_changes", { title, changes, onProgress: channel });
+  }
+  if (import.meta.env.DEV) {
+    const { mockApplyChanges } = await import("./mock");
+    return mockApplyChanges(title, changes, onProgress);
   }
   throw new Error("Not running inside the app.");
 }

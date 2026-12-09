@@ -8,6 +8,22 @@ async function expectHistoryEmpty(page: Page) {
   await expect(page.getByText("No changes yet. Lagsmith hasn't changed anything on this PC.")).toBeVisible();
 }
 
+test("storage: a long cleanup shows which cache it is on and a progress bar that moves", async ({ page }) => {
+  await open(page, "", 1600);
+  await nav(page, "Storage Cleaner");
+  await page.getByRole("button", { name: "Review items", exact: true }).click();
+  const d = sheet(page);
+  await d.getByRole("button", { name: "Apply changes" }).click();
+
+  const bar = d.getByTestId("apply-progress");
+  await expect(bar).toContainText(/Cleaning .+ · step 1 of 5/);
+  const bar0 = Number(await bar.getByRole("progressbar").getAttribute("aria-valuenow"));
+  await expect(bar).toContainText(/step 2 of 5/);
+  await expect.poll(async () => Number(await bar.getByRole("progressbar").getAttribute("aria-valuenow"))).toBeGreaterThan(bar0);
+  await expect(d.getByRole("heading", { name: "Results" })).toBeVisible({ timeout: 15_000 });
+  await expect(bar).toHaveCount(0);
+});
+
 test("storage: review, apply, results; caches can't be undone", async ({ page }) => {
   await open(page);
   await nav(page, "Storage Cleaner");

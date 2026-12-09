@@ -310,6 +310,17 @@ pub struct Security {
 // ---------- Phase 3: the elevated helper (run_admin_task). Also compiled into lagsmith-helper,
 // ---------- which sends these as JSON lines over a private named pipe.
 
+/// Progress of apply_changes, streamed through the command's channel. `bytes` is the running total of
+/// files gone through by cache cleans (freed or kept), so the UI can show how far a long clean is.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct ApplyProgress {
+    pub label: String,
+    pub step: u32,
+    pub steps: u32,
+    pub bytes: u64,
+}
+
 /// Live progress from the helper, streamed through the command's channel.
 #[derive(Serialize, serde::Deserialize, Clone, Debug, PartialEq)]
 #[serde(rename_all = "camelCase")]
