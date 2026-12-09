@@ -4,6 +4,8 @@ All notable changes are listed here. Format based on Keep a Changelog.
 
 ## Unreleased
 
+## 1.2.1 (9 December 2026)
+
 ### Fixed
 - Storage cleanup no longer looks stuck on "Applying": files are opened for delete without read-data access, so Defender doesn't scan each one first, and the review sheet shows which cache is being cleaned with a progress bar.
 - System Repair no longer says a repair is running when Windows Update servicing has DismHost.exe open. Only sfc.exe and dism.exe count.
