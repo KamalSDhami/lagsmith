@@ -4,6 +4,12 @@ All notable changes are listed here. Format based on Keep a Changelog.
 
 ## Unreleased
 
+### Fixed
+- Storage cleanup no longer looks stuck on "Applying": files are opened for delete without read-data access, so Defender doesn't scan each one first, and the review sheet shows which cache is being cleaned with a progress bar.
+- System Repair no longer says a repair is running when Windows Update servicing has DismHost.exe open. Only sfc.exe and dism.exe count.
+- Opening Lagsmith while it sits in the tray shows the running copy instead of starting a second one.
+
+
 ## 1.2.0 (1 December 2026)
 
 ### Changed

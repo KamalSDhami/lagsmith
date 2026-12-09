@@ -11,7 +11,9 @@ pub fn detect(names: &[String]) -> Vec<String> {
     if has(&["sfc.exe"]) {
         found.push("SFC".to_string());
     }
-    if has(&["dism.exe", "dismhost.exe"]) {
+    // dism.exe only: DismHost.exe is also started by Windows Update servicing, Defender and Settings, and
+    // counting it showed "repair running" for hours, even after a restart.
+    if has(&["dism.exe"]) {
         found.push("DISM".to_string());
     }
     if found.is_empty() && has(&["lagsmith-helper.exe"]) {
@@ -53,6 +55,8 @@ mod tests {
         assert!(detect(&n(&["explorer.exe", "chrome.exe"])).is_empty());
         assert_eq!(detect(&n(&["explorer.exe", "SFC.EXE"])), ["SFC"]);
         assert_eq!(detect(&n(&["Dism.exe", "DismHost.exe"])), ["DISM"]);
+        // Windows servicing (TiWorker) runs DismHost.exe on its own: that is not a repair.
+        assert!(detect(&n(&["DismHost.exe", "TiWorker.exe", "TrustedInstaller.exe"])).is_empty());
         assert_eq!(detect(&n(&["sfc.exe", "lagsmith-helper.exe", "dism.exe"])), ["SFC", "DISM"]);
         assert_eq!(detect(&n(&["lagsmith-helper.exe"])), ["Lagsmith admin helper"]);
     }

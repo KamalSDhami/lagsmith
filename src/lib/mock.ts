@@ -1,5 +1,5 @@
 import type {
-  ActionCommands, AdminEvent, AdminResult, AdminTask, ChangeItem, ChangeRequest, ChangeSet, Commands, DayEvents, DumpAnalysis,
+  ActionCommands, AdminEvent, AdminResult, AdminTask, ApplyProgress, ChangeItem, ChangeRequest, ChangeSet, Commands, DayEvents, DumpAnalysis,
   ExtraCommands, FindingRecord, MemoryClean, ScanReport, Settings,
 } from "../types";
 
@@ -640,6 +640,26 @@ export function mockAct<K extends keyof ActionCommands>(cmd: K, args: ActionComm
     set.undone = true;
     return structuredClone(set) as ActionCommands[K]["result"];
   });
+}
+
+/** apply_changes with progress: one step per cache (in four slices of its size), one for anything else. */
+export async function mockApplyChanges(title: string, changes: ChangeRequest[], onProgress: (p: ApplyProgress) => void): Promise<ChangeSet> {
+  const d = db();
+  const steps = changes.flatMap((c) =>
+    c.kind === "cleanCaches"
+      ? c.ids.map((id) => ({ label: `Cleaning ${d.get_caches.find((x) => x.id === id)?.name ?? id}`, bytes: d.get_caches.find((x) => x.id === id)?.bytes ?? 0 }))
+      : [{ label: "Applying changes", bytes: 0 }],
+  );
+  const slice = delayFor("apply_changes") / 4;
+  let bytes = 0;
+  for (const [i, s] of steps.entries()) {
+    for (let k = 0; k < 4; k++) {
+      onProgress({ label: s.label, step: i + 1, steps: steps.length, bytes });
+      bytes += s.bytes / 4;
+      await sleep(slice);
+    }
+  }
+  return mockAct("apply_changes", { title, changes });
 }
 
 // ---- Phase 3: elevated admin tasks (run_admin_task) ----

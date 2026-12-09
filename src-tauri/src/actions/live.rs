@@ -44,7 +44,7 @@ fn startup_toggle_and_undo_on_own_test_entry() {
     let entry = test_entry().expect("test entry listed");
     assert!(entry.enabled && entry.can_toggle);
 
-    let off = done(apply_one(&ChangeRequest::StartupEnabled { id: entry.id.clone(), enabled: false }));
+    let off = done(apply_one(&ChangeRequest::StartupEnabled { id: entry.id.clone(), enabled: false }, &mut super::Progress::silent()));
     assert!(!test_entry().expect("listed").enabled, "now disabled");
     let raw = RegKey::predef(HKEY_CURRENT_USER).open_subkey(APPROVED_RUN).and_then(|k| k.get_raw_value(TEST_ENTRY)).expect("approved value");
     assert_eq!((raw.bytes.len(), raw.bytes[0]), (12, 3));
@@ -99,7 +99,7 @@ fn gaming_settings_apply_and_undo_exactly() {
         ChangeRequest::PowerMode { mode: other.into() },
     ]
     .iter()
-    .map(|c| done(apply_one(c)).undo.expect("undo data"))
+    .map(|c| done(apply_one(c, &mut super::Progress::silent())).undo.expect("undo data"))
     .collect();
     let changed = snapshot();
     println!("changed: {changed:?}");

@@ -22,7 +22,47 @@ const MAX_HISTORY: usize = 200;
 // One change or undo at a time, and one read-modify-write of the history file at a time.
 static LOCK: Mutex<()> = Mutex::new(());
 
-pub fn apply_changes(title: String, changes: Vec<ChangeRequest>) -> Result<ChangeSet, String> {
+/// Sends ApplyProgress: once per step, and at most every 200 ms while a cache clean walks its files.
+pub(crate) struct Progress<'a> {
+    send: &'a dyn Fn(ApplyProgress),
+    step: u32,
+    steps: u32,
+    bytes: u64,
+    label: String,
+    last: std::time::Instant,
+}
+
+impl<'a> Progress<'a> {
+    pub(crate) fn new(steps: u32, send: &'a dyn Fn(ApplyProgress)) -> Self {
+        Progress { send, step: 0, steps, bytes: 0, label: String::new(), last: std::time::Instant::now() }
+    }
+    #[cfg(test)]
+    pub(crate) fn silent() -> Progress<'static> {
+        Progress::new(0, &|_| {})
+    }
+    fn emit(&mut self) {
+        self.last = std::time::Instant::now();
+        (self.send)(ApplyProgress { label: self.label.clone(), step: self.step, steps: self.steps, bytes: self.bytes });
+    }
+    fn begin(&mut self, label: String) {
+        self.step += 1;
+        self.label = label;
+        self.emit();
+    }
+    fn add_bytes(&mut self, n: u64) {
+        self.bytes += n;
+        if self.last.elapsed() >= std::time::Duration::from_millis(200) {
+            self.emit();
+        }
+    }
+}
+
+/// How many progress steps a request takes: one per cache, one for anything else.
+fn steps(changes: &[ChangeRequest]) -> u32 {
+    changes.iter().map(|c| if let ChangeRequest::CleanCaches { ids } = c { ids.len().max(1) as u32 } else { 1 }).sum()
+}
+
+pub fn apply_changes(title: String, changes: Vec<ChangeRequest>, send: &dyn Fn(ApplyProgress)) -> Result<ChangeSet, String> {
     protected::gate(&protected::process_names()?)?;
     if changes.is_empty() || changes.len() > MAX_CHANGES {
         return Err(format!("Expected between 1 and {MAX_CHANGES} changes"));
@@ -30,7 +70,8 @@ pub fn apply_changes(title: String, changes: Vec<ChangeRequest>) -> Result<Chang
     let _guard = LOCK.lock().unwrap_or_else(|p| p.into_inner());
     let path = history_path()?;
     let mut history = load_history(&path)?;
-    let items = changes.iter().flat_map(apply_one).collect();
+    let mut progress = Progress::new(steps(&changes), send);
+    let items = changes.iter().flat_map(|c| apply_one(c, &mut progress)).collect();
     let set = new_set(clean_title(&title), items);
     history.push(set.clone());
     save_history(&path, &history)?;
@@ -120,7 +161,10 @@ fn on_off(on: bool) -> &'static str {
 }
 
 /// Applies one request below the gate. Used by apply_changes and the live tests.
-pub(crate) fn apply_one(change: &ChangeRequest) -> Vec<ChangeItem> {
+pub(crate) fn apply_one(change: &ChangeRequest, progress: &mut Progress) -> Vec<ChangeItem> {
+    if !matches!(change, ChangeRequest::CleanCaches { .. }) {
+        progress.begin("Applying changes".into());
+    }
     match change {
         ChangeRequest::StartupEnabled { id, enabled } => vec![startup(id, *enabled, true)],
         ChangeRequest::GameMode { on } => vec![game_mode(Some(*on), true)],
@@ -130,7 +174,7 @@ pub(crate) fn apply_one(change: &ChangeRequest) -> Vec<ChangeItem> {
             if ids.is_empty() || ids.len() > storage::CACHES.len() {
                 return vec![skipped("Clean caches".into(), "No caches chosen")];
             }
-            ids.iter().map(|id| clean_cache(id)).collect()
+            ids.iter().map(|id| clean_cache(id, progress)).collect()
         }
         ChangeRequest::GpuPreference { exe, preference } => vec![gpu_preference(exe, preference)],
         ChangeRequest::RemoveStoreApp { id } => vec![store::remove(id)],
@@ -254,11 +298,13 @@ fn undo_gpu_preference(exe: &str, previous: Option<&str>) -> ChangeItem {
     item(description, result)
 }
 
-fn clean_cache(id: &str) -> ChangeItem {
+fn clean_cache(id: &str, progress: &mut Progress) -> ChangeItem {
     if let Err(e) = valid_cache(id) {
+        progress.begin("Cleaning".into());
         return item("Clean a cache".into(), Err(e));
     }
     let name = storage::CACHES.iter().find(|c| c.0 == id).map_or(id, |c| c.1);
+    progress.begin(format!("Cleaning {name}"));
     let Some(root) = storage::cache_root(id) else { return skipped(format!("Cleared {name}"), "Folder not found") };
     if !root.exists() {
         return skipped(format!("Cleared {name}"), "Folder not found");
@@ -269,7 +315,7 @@ fn clean_cache(id: &str) -> ChangeItem {
         skip_names: if id == "temp" { &["lagsmith", "claude"] } else { &[] },
         skip_hard_links: id == "uv",
     };
-    match clean::clean(&root, &opts) {
+    match clean::clean(&root, &opts, &mut |n| progress.add_bytes(n)) {
         Ok(s) => ChangeItem {
             description: format!("Cleared {name} ({})", human_bytes(s.freed_bytes)),
             status: "done".into(),

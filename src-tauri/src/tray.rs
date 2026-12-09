@@ -152,6 +152,11 @@ impl Boot {
     }
 }
 
+/// A second launch (Start menu, shortcut) while Lagsmith sits in the tray: show this copy instead.
+pub fn show(app: &AppHandle) {
+    show_main(app, Boot::default());
+}
+
 /// Shows and focuses the main window, creating it again if it was closed to the tray.
 fn show_main(app: &AppHandle, boot: Boot) {
     if let Some(w) = app.get_webview_window("main") {
