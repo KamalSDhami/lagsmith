@@ -81,7 +81,8 @@ pub fn caches() -> Result<Vec<CacheItem>, String> {
                     id: id.to_string(),
                     name: name.to_string(),
                     display_path: display_path(path, profile),
-                    bytes: folder_size(path),
+                    // What a clean would free, not the folder's size: %TEMP% can hold GBs that it keeps.
+                    bytes: crate::actions::clean::estimate(path, &crate::actions::clean::options(id)),
                     group: *group,
                 })
             })

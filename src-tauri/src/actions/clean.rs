@@ -33,6 +33,47 @@ pub(crate) struct Options {
 
 pub(crate) const DAY: i64 = 24 * 3600 * 10_000_000;
 
+/// The rules for one cache, shared by the clean and by the size the Storage page shows for it.
+pub(crate) fn options(id: &str) -> Options {
+    Options {
+        // On 25 Nov wiping all of %TEMP% removed a running tool's files: keep anything recent, and our own and Claude's folders.
+        min_age: (id == "temp").then_some(DAY),
+        skip_names: if id == "temp" { &["lagsmith", "claude"] } else { &[] },
+        skip_hard_links: id == "uv",
+    }
+}
+
+/// Bytes a clean would free, with the same name and age rules, so the page never promises space the clean keeps.
+/// shortcut: files in use and (for uv) hard-linked files are still counted; only the clean can tell those.
+pub(crate) fn estimate(root: &Path, opts: &Options) -> u64 {
+    use std::os::windows::fs::MetadataExt;
+    let now = std::time::SystemTime::now();
+    let min_age = opts.min_age.map(|a| std::time::Duration::from_nanos(a as u64 * 100));
+    let mut total = 0;
+    let mut stack = vec![root.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(entries) = std::fs::read_dir(&dir) else { continue };
+        for entry in entries.flatten() {
+            let lower = entry.file_name().to_string_lossy().to_lowercase();
+            if opts.skip_names.iter().any(|s| lower.contains(s)) {
+                continue;
+            }
+            let Ok(meta) = entry.metadata() else { continue };
+            if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
+                continue; // a link is removed, never followed: frees nothing
+            }
+            if let Some(age) = min_age {
+                let newest = [meta.created().ok(), meta.modified().ok()].into_iter().flatten().max();
+                if newest.is_some_and(|t| now.duration_since(t).unwrap_or_default() < age) {
+                    continue;
+                }
+            }
+            if meta.is_dir() { stack.push(entry.path()) } else { total += meta.len() }
+        }
+    }
+    total
+}
+
 #[derive(Default, Debug)]
 pub(crate) struct Stats {
     pub freed_bytes: u64,
@@ -303,7 +344,9 @@ mod tests {
         // Held without FILE_SHARE_DELETE, like a program using its file.
         let _hold = fs::File::options().read(true).share_mode(FILE_SHARE_READ.0).open(&locked).expect("lock");
 
-        let opts = Options { min_age: Some(DAY), skip_names: &["claude", "lagsmith"], skip_hard_links: false };
+        let opts = options("temp");
+        // The page's estimate leaves out what the clean keeps by rule (recent, named); a file in use can't be known ahead.
+        assert_eq!(estimate(&root, &opts), 3 + 4, "old.txt and locked.txt only");
         let stats = clean(&root, &opts, &mut |_| {}).expect("clean");
 
         assert!(!old.exists(), "old file is deleted");

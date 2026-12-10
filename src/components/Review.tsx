@@ -3,7 +3,7 @@ import { ArrowUndoRegular, CheckmarkCircleRegular, DismissCircleRegular, ShieldE
 import type { ApplyProgress, ChangeRequest, ChangeSet } from "../types";
 import { act, applyChanges, errorMessage } from "../lib/api";
 import { useSys } from "../lib/useSystemData";
-import { formatGB } from "../lib/format";
+import { formatSize } from "../lib/format";
 import { Dialog } from "./ui/dialog";
 import { Button } from "./ui/button";
 import { Progress } from "./ui/progress";
@@ -170,7 +170,7 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
               {phase.kind === "review" && (
                 <p className="mt-0.5 text-body text-muted">
                   {count === 1 ? "1 change" : `${count} changes`}
-                  {bytes > 0 && `, ${formatGB(bytes)} to free`}. Nothing changes until you apply.
+                  {bytes > 0 && `, ${formatSize(bytes)} to free`}. Nothing changes until you apply.
                 </p>
               )}
             </div>
@@ -193,7 +193,7 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
                               <div>{i.label}</div>
                               {i.detail && <div className="truncate text-secondary text-muted">{i.detail}</div>}
                             </div>
-                            {i.bytes !== undefined && <span className="shrink-0 tabular-nums">{formatGB(i.bytes)}</span>}
+                            {i.bytes !== undefined && <span className="shrink-0 tabular-nums">{formatSize(i.bytes)}</span>}
                           </li>
                         ))}
                       </ul>
@@ -207,7 +207,7 @@ export function ReviewProvider({ children }: { children: ReactNode }) {
                   <SetItems set={phase.set} />
                   {freedTotal(phase.set) > 0 && (
                     <p className="mt-2 text-body">
-                      Space freed: <span className="font-semibold">{formatGB(freedTotal(phase.set))}</span>
+                      Space freed: <span className="font-semibold">{formatSize(freedTotal(phase.set))}</span>
                     </p>
                   )}
                 </div>

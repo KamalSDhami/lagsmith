@@ -24,6 +24,18 @@ test("storage: a long cleanup shows which cache it is on and a progress bar that
   await expect(bar).toHaveCount(0);
 });
 
+test("storage: Windows Update downloads needs admin, so it is locked and left out of every total", async ({ page }) => {
+  await open(page, "fixture=wuCache");
+  await nav(page, "Storage Cleaner");
+  const row = page.getByTestId("row-cache-wu");
+  await expect(row).toContainText("Needs admin rights");
+  await expect(row).toContainText("Admin");
+  await expect(row.getByRole("checkbox")).toHaveCount(0);
+  await expect(page.getByTestId("potential")).toHaveText("19.6 GB");
+  await page.getByRole("button", { name: /Run quick clean/ }).click();
+  await expect(sheet(page)).not.toContainText("Windows Update downloads");
+});
+
 test("storage: review, apply, results; caches can't be undone", async ({ page }) => {
   await open(page);
   await nav(page, "Storage Cleaner");

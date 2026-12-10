@@ -3,7 +3,7 @@
 //! history file are both treated as untrusted.
 
 pub mod memclean;
-mod clean;
+pub(crate) mod clean;
 mod settings;
 mod store;
 mod wsl;
@@ -309,13 +309,11 @@ fn clean_cache(id: &str, progress: &mut Progress) -> ChangeItem {
     if !root.exists() {
         return skipped(format!("Cleared {name}"), "Folder not found");
     }
-    let opts = clean::Options {
-        // On 25 Nov wiping all of %TEMP% removed a running tool's files: keep anything recent, and our own and Claude's folders.
-        min_age: (id == "temp").then_some(clean::DAY),
-        skip_names: if id == "temp" { &["lagsmith", "claude"] } else { &[] },
-        skip_hard_links: id == "uv",
-    };
-    match clean::clean(&root, &opts, &mut |n| progress.add_bytes(n)) {
+    if id == "wu" {
+        // Windows lets only admins delete its update downloads; the app never runs elevated.
+        return skipped(format!("Cleared {name}"), "Needs admin rights. Clear it in Windows Settings > System > Storage > Temporary files.");
+    }
+    match clean::clean(&root, &clean::options(id), &mut |n| progress.add_bytes(n)) {
         Ok(s) => ChangeItem {
             description: format!("Cleared {name} ({})", human_bytes(s.freed_bytes)),
             status: "done".into(),

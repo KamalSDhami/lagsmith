@@ -40,7 +40,7 @@ import { Bar, IconTile } from "../components/ui/viz";
 import { InlineError, LoadingRows } from "../components/Show";
 import { useReview } from "../components/Review";
 import { Hint, IconTabs, SideHead } from "../components/v3/storage-parts";
-import { formatGB } from "../lib/format";
+import { formatGB, formatSize } from "../lib/format";
 import { systemDrive } from "../lib/derive";
 import { isProtected, PROTECTED_REASON } from "../lib/protected";
 import { cn } from "../lib/cn";
@@ -64,6 +64,9 @@ interface Row {
   locked?: string;
 }
 
+/** Lagsmith runs without admin rights, and Windows only lets admins delete its update downloads. */
+const ADMIN_REASON = "Needs admin rights. Clear it in Windows Settings > System > Storage > Temporary files.";
+
 function cacheRows(caches: CacheItem[]): Row[] {
   return caches.map((c) => ({
     key: `cache-${c.id}`,
@@ -73,7 +76,7 @@ function cacheRows(caches: CacheItem[]): Row[] {
     path: c.displayPath,
     bytes: c.bytes,
     cacheId: c.id,
-    locked: isProtected(c.name, c.displayPath) ? PROTECTED_REASON : undefined,
+    locked: isProtected(c.name, c.displayPath) ? PROTECTED_REASON : c.id === "wu" ? ADMIN_REASON : undefined,
   }));
 }
 
@@ -314,7 +317,7 @@ export function StoragePage() {
   // Every cache Lagsmith may clean starts selected; large items and your files never are.
   const [selected, setSelected] = useState<Set<string>>(new Set());
   useEffect(() => {
-    setSelected(new Set((caches.data ?? []).filter((c) => c.bytes > 0 && !isProtected(c.name, c.displayPath)).map((c) => c.id)));
+    setSelected(new Set(cacheRows(caches.data ?? []).filter((r) => r.bytes > 0 && !r.locked).map((r) => r.cacheId!)));
   }, [caches.data]);
 
   const cleanable = rows.filter((r) => r.cacheId && !r.locked && r.bytes > 0);
@@ -422,7 +425,7 @@ export function StoragePage() {
                           {diskResolved?.state === "resolved" && diskResolved.resolvedEvidence
                             ? diskResolved.resolvedEvidence
                             : lastFreed
-                              ? `Last cleanup freed ${formatGB(lastFreed.items.reduce((n, i) => n + (i.status === "done" ? i.freedBytes : 0), 0))}. ${drive.letter} has ${formatGB(drive.freeBytes)} free now.`
+                              ? `Last cleanup freed ${formatSize(lastFreed.items.reduce((n, i) => n + (i.status === "done" ? i.freedBytes : 0), 0))}. ${drive.letter} has ${formatGB(drive.freeBytes)} free now.`
                               : null}
                         </p>
                       )}
@@ -430,7 +433,7 @@ export function StoragePage() {
                     {onSystem && (
                       <div className="rounded-[12px] border border-accent-line bg-accent-soft px-4 py-2 text-center">
                         <div className="tnum text-[1.375rem] leading-7 font-semibold" data-testid="potential">
-                          {caches.data ? formatGB(canBeFreed) : "-"}
+                          {caches.data ? formatSize(canBeFreed) : "-"}
                         </div>
                         <div className="text-secondary text-accent">can be freed</div>
                       </div>
@@ -479,7 +482,7 @@ export function StoragePage() {
                   {pickable.length > 0 && (
                     <div className="flex min-h-12 items-center justify-between gap-3 border-b border-line px-4 py-1.5">
                       <span className="tnum text-body font-medium">
-                        {chosen.length === 1 ? "1 item selected" : `${chosen.length} items selected`} · {formatGB(potential)}
+                        {chosen.length === 1 ? "1 item selected" : `${chosen.length} items selected`} · {formatSize(potential)}
                       </span>
                       <div className="flex gap-1">
                         <Button variant="ghost" size="sm" onClick={() => setSelected(new Set(pickable.map((r) => r.cacheId!)))}>
@@ -517,7 +520,7 @@ export function StoragePage() {
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-card font-medium">{r.name}</div>
                             <div className="truncate text-secondary text-muted" title={r.path}>
-                              {r.locked === PROTECTED_REASON
+                              {r.locked === PROTECTED_REASON || (r.cacheId && r.locked)
                                 ? r.locked
                                 : r.program
                                   ? "Installed program. Shown for information."
@@ -528,14 +531,14 @@ export function StoragePage() {
                                       : r.path}
                             </div>
                           </div>
-                          <span className="tnum text-card">{formatGB(r.bytes)}</span>
+                          <span className="tnum text-card">{formatSize(r.bytes)}</span>
                           {r.wslDistro && !r.locked && (
                             <Button variant="outline" size="sm" onClick={() => setMoving(r)} aria-label={`Move ${r.wslDistro}`}>
                               Move…
                             </Button>
                           )}
-                          <Badge tone={r.cacheId ? "success" : "neutral"} className="w-16 justify-center">
-                            {r.cacheId ? "Safe" : r.tab === "large" ? (r.wslDistro ? "Move" : "Large") : "Yours"}
+                          <Badge tone={r.cacheId && !r.locked ? "success" : "neutral"} className="w-16 justify-center">
+                            {r.cacheId ? (r.locked ? "Admin" : "Safe") : r.tab === "large" ? (r.wslDistro ? "Move" : "Large") : "Yours"}
                           </Badge>
                         </>
                       );
@@ -613,7 +616,7 @@ export function StoragePage() {
                   className="mt-3 inline-flex h-10 w-full items-center justify-center gap-2 rounded-[10px] border border-accent-line bg-accent-soft text-body font-semibold text-accent transition-colors hover:border-accent disabled:opacity-50"
                 >
                   <PlayRegular fontSize={18} aria-hidden />
-                  Run quick clean ({formatGB(canBeFreed)})
+                  Run quick clean ({formatSize(canBeFreed)})
                 </button>
               </Card>
 
@@ -627,7 +630,7 @@ export function StoragePage() {
                       <Suggestion
                         icon={CodeRegular}
                         title="Remove developer caches"
-                        sub={`${devRows.length === 1 ? "1 cache" : `${devRows.length} caches`}, ${formatGB(sum(devRows))}. They rebuild when needed.`}
+                        sub={`${devRows.length === 1 ? "1 cache" : `${devRows.length} caches`}, ${formatSize(sum(devRows))}. They rebuild when needed.`}
                         onClick={() => suggest("dev")}
                       />
                     )}
@@ -635,7 +638,7 @@ export function StoragePage() {
                       <Suggestion
                         icon={LayerRegular}
                         title="Clear system temp files"
-                        sub={`${sysRows.length === 1 ? "1 location" : `${sysRows.length} locations`}, ${formatGB(sum(sysRows))}. Windows recreates them.`}
+                        sub={`${sysRows.length === 1 ? "1 location" : `${sysRows.length} locations`}, ${formatSize(sum(sysRows))}. Windows recreates them.`}
                         onClick={() => suggest("system")}
                       />
                     )}
@@ -652,7 +655,7 @@ export function StoragePage() {
               <span className="inline-flex items-center gap-3">
                 <IconTile icon={LayerRegular} size="md" tone="accent" />
                 <span>
-                  {chosen.length === 1 ? "1 item selected" : `${chosen.length} items selected`} · {formatGB(potential)} can be freed
+                  {chosen.length === 1 ? "1 item selected" : `${chosen.length} items selected`} · {formatSize(potential)} can be freed
                 </span>
               </span>
             }
@@ -662,7 +665,7 @@ export function StoragePage() {
             </Button>
             <Button onClick={() => openReview(chosen)}>
               <SparkleRegular fontSize={18} aria-hidden />
-              Clean {formatGB(potential)}
+              Clean {formatSize(potential)}
             </Button>
           </ActionBar>
         )}

@@ -26,7 +26,7 @@ import { Dialog } from "../components/ui/dialog";
 import { Select } from "../components/ui/select";
 import { Show } from "../components/Show";
 import { SetItems, canUndo, freedTotal, movesWsl, useRefreshAfterChange } from "../components/Review";
-import { formatGB, formatTime, isoDay, plural } from "../lib/format";
+import { formatSize, formatTime, isoDay, plural } from "../lib/format";
 import { FINDING_META, localDay } from "../lib/derive";
 import { useFindingsStore } from "../lib/findings";
 import { useNav } from "../lib/navContext";
@@ -125,7 +125,7 @@ function SetRow({
             </span>
             <span className="block text-secondary text-muted">
               {new Date(set.time).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })} · {plural(done, "change", "changes")}
-              {freed > 0 ? ` · ${formatGB(freed)} freed` : ""}
+              {freed > 0 ? ` · ${formatSize(freed)} freed` : ""}
             </span>
           </span>
         </button>
@@ -296,7 +296,7 @@ export function HistoryPage() {
       }
     >
       <div className="grid grid-cols-4 gap-4">
-        <Stat icon={HistoryRegular} tone="text-accent" value={all.length} label={totalFreed > 0 ? `Change sets · ${formatGB(totalFreed)} freed` : "Change sets"} />
+        <Stat icon={HistoryRegular} tone="text-accent" value={all.length} label={totalFreed > 0 ? `Change sets · ${formatSize(totalFreed)} freed` : "Change sets"} />
         <Stat icon={CheckmarkCircleRegular} tone="text-success" value={nRev} label="Reversible" />
         <Stat icon={ShieldDismissRegular} tone="text-muted" value={all.length - nRev} label="Not reversible" />
         <Stat
