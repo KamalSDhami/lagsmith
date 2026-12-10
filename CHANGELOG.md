@@ -4,6 +4,8 @@ All notable changes are listed here. Format based on Keep a Changelog.
 
 ## Unreleased
 
+## 1.2.2 (10 December 2026)
+
 ### Fixed
 - Storage Cleaner sizes now count only what a clean can remove (old files, not your temp folder's recent or skipped files), so it no longer promises GBs and frees MBs.
 - Windows Update downloads is locked with an explanation: only admins can delete it, and it used to fail every time.

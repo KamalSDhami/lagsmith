@@ -2,7 +2,7 @@
 
 > Lagsmith is a free, open-source (GPL-3.0) Windows 10 and 11 desktop app that finds why a PC lags or crashes and fixes only what the user ticks. Every change has a review step first, is logged in History, and most changes can be undone. It sends no data to its authors: no accounts, no analytics.
 
-Version 1.2.1, released 9 December 2026. Installer Lagsmith_1.2.1_x64-setup.exe (2.4 MB) on GitHub Releases. Built with Tauri 2 (Rust and React) by KamalSDhami. It is not a magic FPS booster: it removes causes of lag (full disk, heavy startup apps, wrong power mode, broken drivers, low memory) and explains blue screens by naming the driver. It never touches game or anti-cheat processes, files or services, and refuses all changes while a game is running. Not affiliated with Microsoft or Riot Games. A longer version of this file is at https://lagsmith.kamaldhami.in/llms-full.txt
+Version 1.2.2, released 10 December 2026. Installer Lagsmith_1.2.2_x64-setup.exe (2.4 MB) on GitHub Releases. Built with Tauri 2 (Rust and React) by KamalSDhami. It is not a magic FPS booster: it removes causes of lag (full disk, heavy startup apps, wrong power mode, broken drivers, low memory) and explains blue screens by naming the driver. It never touches game or anti-cheat processes, files or services, and refuses all changes while a game is running. Not affiliated with Microsoft or Riot Games. A longer version of this file is at https://lagsmith.kamaldhami.in/llms-full.txt
 
 ## Docs
 - [Documentation](https://lagsmith.kamaldhami.in/docs): install, first scan (Quick and Deep), every feature, admin prompts, anti-cheat safety, troubleshooting, build from source
