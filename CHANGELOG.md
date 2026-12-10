@@ -4,6 +4,12 @@ All notable changes are listed here. Format based on Keep a Changelog.
 
 ## Unreleased
 
+### Fixed
+- Storage Cleaner sizes now count only what a clean can remove (old files, not your temp folder's recent or skipped files), so it no longer promises GBs and frees MBs.
+- Windows Update downloads is locked with an explanation: only admins can delete it, and it used to fail every time.
+- Freed space under 1 GB shows in MB instead of "0.0 GB".
+
+
 ## 1.2.1 (9 December 2026)
 
 ### Fixed

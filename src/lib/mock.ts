@@ -199,6 +199,10 @@ function base(): Commands {
 type Fixture = (d: Commands) => void;
 
 const FIXTURES: Record<string, Fixture> = {
+  // Windows Update downloads: listed, but only admins can delete them, so it is locked.
+  wuCache: (d) => {
+    d.get_caches.push({ id: "wu", name: "Windows Update downloads", displayPath: "C:\Windows\SoftwareDistribution\Download", bytes: gb(0.9), group: "systemTemp" });
+  },
   // An SFC left running by an earlier session. "backgroundDone" finishes it after the first look.
   backgroundSfc: (d) => {
     d.get_background_repair = ["SFC"];
