@@ -2,6 +2,7 @@
 import "../styles/global.css";
 import Header from "../components/Header.astro";
 import Footer from "../components/Footer.astro";
+import { INSTALLER, RELEASED, VERSION } from "../content/facts";
 
 interface Props {
   title: string;
@@ -39,9 +40,9 @@ const base = [
     url: site.href,
     downloadUrl: `${REPO}/releases`,
     codeRepository: REPO,
-    softwareVersion: "1.0.0",
-    datePublished: "2026-11-29",
-    fileSize: "2.4 MB",
+    softwareVersion: VERSION,
+    datePublished: RELEASED,
+    fileSize: INSTALLER.size,
     screenshot: new URL("/img/hero-laptop.webp", site).href,
     author: AUTHOR,
     publisher: AUTHOR,

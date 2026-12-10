@@ -2,9 +2,9 @@
 export const SITE = "https://lagsmith.kamaldhami.in";
 export const REPO = "https://github.com/KamalSDhami/lagsmith";
 export const AUTHOR = { name: "Kamal Dhami", url: "https://kamaldhami.in/", github: "https://github.com/KamalSDhami" };
-export const VERSION = "1.0.0";
-export const RELEASED = "2026-11-29";
-export const INSTALLER = { name: "Lagsmith_1.0.0_x64-setup.exe", size: "2.4 MB" };
+export const VERSION = "1.2.1";
+export const RELEASED = "2026-12-09";
+export const INSTALLER = { name: "Lagsmith_1.2.1_x64-setup.exe", size: "2.4 MB" };
 
 export const SUMMARY =
   "Lagsmith is a free, open-source (GPL-3.0) Windows 10 and 11 desktop app that finds why a PC lags or crashes and fixes only what the user ticks. Every change has a review step first, is logged in History, and most changes can be undone. It sends no data to its authors: no accounts, no analytics.";
